@@ -28,7 +28,7 @@ const ENV: { name: string; group: string; use: string; required: boolean }[] = [
   { name: "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN", group: "Firebase (browser)", use: "Sign-in popup domain", required: false },
 ];
 
-const COLLECTIONS = ["jobs", "results", "admitcards", "answerkeys", "admissions", "news", "quizzes", "questions", "quizattempts", "authusers", "pushsubscriptions", "pushnotificationlogs", "seoreviews"];
+const COLLECTIONS = ["jobs", "results", "admitcards", "answerkeys", "admissions", "quizzes", "questions", "quizattempts", "authusers", "pushsubscriptions", "pushnotificationlogs", "seoreviews"];
 
 /** Site configuration status for the admin panel: settings present (yes/no only), database and deployment. Read-only. */
 export async function GET(request: Request) {
