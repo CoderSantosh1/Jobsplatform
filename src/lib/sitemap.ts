@@ -7,7 +7,6 @@ import AnswerKey from "@/lib/models/AnswerKey";
 import Admission from "@/lib/models/Admission";
 import Quiz from "@/lib/models/Quiz";
 import { EXAMS } from "@/lib/exams";
-import { examTestSeries } from "@/lib/exam-links";
 import { getExamContent } from "@/lib/exam-content";
 import { getExamPrep } from "@/lib/exam-prep";
 import { uniqueByTitle } from "@/lib/dedupe";
@@ -142,17 +141,18 @@ async function testSeriesEntries(): Promise<UrlEntry[]> {
       subLastmod.set(`/test-series/${cSlug}/${sSlug}`, r.last);
     }
   }
-  // Category pages are submitted, but not all ~500 per-exam pages: they share one template (a list of numbered
-  // mock tests), and a large number of near-identical URLs may be one factor in Google leaving many of the site's
-  // URLs as "Discovered - currently not indexed". Per-exam pages stay indexable and are linked from their category.
-  // A single-exam category redirects to its exam page, so that exam page is listed instead.
+  // Category pages first. A single-exam category redirects to its exam page, so that exam page is listed instead.
   const entries = [...categories].map(([slug, last]) =>
     subCounts.get(slug) === 1 ? singleExam.get(slug)! : { loc: `${SITE_URL}/test-series/${slug}`, lastmod: last },
   );
-  // Plus the per-exam pages of the main exams (EXAMS), when the quiz data still has tests there.
-  for (const exam of EXAMS) {
-    const ts = examTestSeries(exam, [...groups.values()]);
-    if (ts) entries.push({ loc: `${SITE_URL}${ts.href}`, lastmod: subLastmod.get(ts.href) });
+  // Then every per-exam page. Each one now has its own title, intro, numbers and FAQ built from that exam's tests
+  // (test-series-content.ts), so they are no longer near-identical. Noindex and merged pages are dropped below.
+  for (const group of groups.values()) {
+    for (const sub of group.subcategories) {
+      if (sub.count <= 0) continue;
+      const path = `/test-series/${group.slug}/${sub.slug}`;
+      entries.push({ loc: `${SITE_URL}${path}`, lastmod: subLastmod.get(path) });
+    }
   }
   // Two Hindi-only names can both slug to "all"; keep one URL each.
   // Exclude noindex and permanently consolidated/redirected test-series paths.
