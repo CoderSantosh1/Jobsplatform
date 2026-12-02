@@ -17,7 +17,8 @@ export default function GoogleAnalytics() {
     (window as unknown as Record<string, unknown>)[GA_DISABLE_KEY] = isAdmin;
   }, [isAdmin]);
 
-  if (isAdmin) return null;
+  // Production only, so local and preview visits are not counted.
+  if (isAdmin || process.env.NODE_ENV !== "production") return null;
 
   return (
     <>

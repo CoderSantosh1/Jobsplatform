@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { notifyPostChanged } from "@/lib/indexnow";
 import { connectToDatabase } from '@/lib/db';
 import AdmitCard from '@/lib/models/AdmitCard';
 import { requireAdmin } from '@/lib/admin-guard';
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
     });
     console.log(body.downloadAdmitcardLink)
     await newAdmitCard.save();
+    notifyPostChanged("admit-cards", newAdmitCard); // IndexNow (Bing); runs after the response, never fails the save
 
     return NextResponse.json(
       { success: true, data: newAdmitCard },

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { auditCsv, contentCompleteness, filterAuditRows, uniquePct, type AuditRow } from "../../src/lib/admin-seo-rules.ts";
+import { auditCsv, contentCompleteness, filterAuditRows, isTestSeriesIndexable, uniquePct, type AuditRow } from "../../src/lib/admin-seo-rules.ts";
 
 const row = (over: Partial<AuditRow> = {}): AuditRow => ({
   path: "/test-series/ssc-exams/ssc-cgl",
@@ -73,4 +73,23 @@ test("stored audit snapshot is complete and consistent", () => {
   }
   assert.equal(rows.filter((r) => r.action === "NONE (404)").length, 15);
   assert.equal(rows.filter((r) => r.action === "CONSOLIDATE").length, 6);
+});
+
+test("isTestSeriesIndexable: Keep hubs, or >= 50% unique questions with a related post", () => {
+  assert.equal(isTestSeriesIndexable(row({ action: "KEEP", type: "category", sharedPct: null, relatedPosts: 0 })), true);
+  assert.equal(isTestSeriesIndexable(row({ sharedPct: 50, relatedPosts: 1 })), true);
+  assert.equal(isTestSeriesIndexable(row({ sharedPct: 51, relatedPosts: 5 })), false);
+  assert.equal(isTestSeriesIndexable(row({ sharedPct: 10, relatedPosts: 0 })), false);
+  assert.equal(isTestSeriesIndexable(row({ action: "NOINDEX", sharedPct: 0, relatedPosts: 3 })), false);
+  assert.equal(isTestSeriesIndexable(row({ action: "CONSOLIDATE", sharedPct: 0, relatedPosts: 3 })), false);
+  assert.equal(isTestSeriesIndexable(row({ action: "NONE (404)", status: 404 })), false);
+  assert.equal(isTestSeriesIndexable(undefined), false);
+});
+
+test("the stored audit leaves only a small indexable set (Keep hubs plus strong exam pages)", () => {
+  const snap = JSON.parse(fs.readFileSync(new URL("../../src/lib/admin-data/test-series-audit.json", import.meta.url), "utf8"));
+  const n = snap.rows.filter((r: AuditRow) => isTestSeriesIndexable(r)).length;
+  assert.ok(n >= 19 && n <= 60, `expected 19-60 indexable pages, got ${n}`);
+  assert.equal(isTestSeriesIndexable(snap.rows.find((r: AuditRow) => r.path === "/test-series/accounting-and-commerce/acca")), false);
+  assert.equal(isTestSeriesIndexable(snap.rows.find((r: AuditRow) => r.path === "/test-series/accounting-and-commerce")), true);
 });

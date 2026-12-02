@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { notifyPostChanged } from "@/lib/indexnow";
 import { idFromParam } from '@/lib/slug';
 import { connectToDatabase } from "@/lib/db";
 import Result from "@/lib/models/Result";
@@ -180,6 +181,7 @@ export async function PUT(
     const updatedResult = await Result.findByIdAndUpdate(resultId, body, {
       new: true,
     });
+    notifyPostChanged("results", updatedResult); // IndexNow (Bing); runs after the response, never fails the save
 
     if (!updatedResult) {
       return NextResponse.json(

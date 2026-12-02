@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Info, ListChecks, Search } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
-import { auditCsv, filterAuditRows, uniquePct, type AuditFilters, type AuditRow } from "@/lib/admin-seo-rules";
+import { TEST_SERIES_INDEX_RULES, auditCsv, filterAuditRows, isTestSeriesIndexable, uniquePct, type AuditFilters, type AuditRow } from "@/lib/admin-seo-rules";
 import { Badge, Card, ErrorState, PageHeader, Skeleton, type Tone } from "../../_components/ui";
 
 type Row = AuditRow & { completeness: number | null };
@@ -31,6 +31,7 @@ const COLUMNS: { key: AuditFilters["sort"]; label: string; className?: string }[
   { key: "inlinks", label: "Internal links", className: "text-right" },
   { key: "relatedPosts", label: "Related posts", className: "text-right" },
   { key: "action", label: "Recommendation" },
+  { key: "indexableNow", label: "Indexable now" },
 ];
 
 function download(name: string, text: string) {
@@ -151,6 +152,12 @@ function AuditTable() {
         ))}
       </div>
 
+      <p className="mt-4 text-xs text-slate-500">
+        <strong>Indexable now</strong>: Keep hubs, or pages with at least {TEST_SERIES_INDEX_RULES.minUniquePct}% unique questions and{" "}
+        {TEST_SERIES_INDEX_RULES.minRelatedPosts}+ related post. Others stay live but are &quot;noindex, follow&quot; and out of the sitemap.{" "}
+        {snap ? `${snap.rows.filter((r) => isTestSeriesIndexable(r)).length} indexable of ${snap.rows.length}.` : ""}
+      </p>
+
       <Card className="mt-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <label className="relative flex-1">
@@ -219,14 +226,14 @@ function AuditTable() {
               {!snap &&
                 Array.from({ length: 8 }, (_, i) => (
                   <tr key={i}>
-                    <td colSpan={10} className="px-5 py-2">
+                    <td colSpan={11} className="px-5 py-2">
                       <Skeleton className="h-8" />
                     </td>
                   </tr>
                 ))}
               {snap && !shown.length && (
                 <tr>
-                  <td colSpan={10} className="px-5 py-10 text-center text-slate-500">
+                  <td colSpan={11} className="px-5 py-10 text-center text-slate-500">
                     No pages match these filters.
                   </td>
                 </tr>
@@ -249,6 +256,9 @@ function AuditTable() {
                       <td className="px-3 py-3 text-right tabular-nums text-slate-700">{r.relatedPosts ?? "–"}</td>
                       <td className="px-3 py-3">
                         <Badge tone={toneOf(r.action)}>{labelOf(r.action)}</Badge>
+                      </td>
+                      <td className="px-3 py-3">
+                        {isTestSeriesIndexable(r) ? <Badge tone="emerald">Yes</Badge> : <Badge tone="slate">No</Badge>}
                       </td>
                       <td className="px-3 py-3 text-xs text-slate-500">Not reviewed</td>
                       <td className="px-5 py-3">
@@ -275,7 +285,7 @@ function AuditTable() {
                     </tr>
                     {expanded && (
                       <tr className="border-b border-slate-100 bg-indigo-50/30">
-                        <td colSpan={10} className="px-5 py-4">
+                        <td colSpan={11} className="px-5 py-4">
                           <div className="grid gap-4 md:grid-cols-3">
                             <div className="md:col-span-2">
                               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Why</p>

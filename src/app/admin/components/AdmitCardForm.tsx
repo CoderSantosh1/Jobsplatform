@@ -1,11 +1,12 @@
 'use client';
 
+import SeoFields, { type SeoFieldValues } from './SeoFields';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 
-interface AdmitCardFormData {
+interface AdmitCardFormData extends SeoFieldValues {
   title: string;
   organization: string;
   location: string;
@@ -32,6 +33,9 @@ export default function AdmitCardForm({ initialData, onSubmit, onCancel }: Admit
     applicationDeadline: initialData?.applicationDeadline || '',
     description: initialData?.description || '',
     ApplicationDate: initialData?.ApplicationDate || '',
+    seoTitle: initialData?.seoTitle || '',
+    metaDescription: initialData?.metaDescription || '',
+    examKey: initialData?.examKey || '',
   });
 
   const [errors, setErrors] = useState<Partial<AdmitCardFormData>>({});
@@ -168,6 +172,8 @@ export default function AdmitCardForm({ initialData, onSubmit, onCancel }: Admit
             <p className="text-red-500 text-sm mt-1">{errors.applicationDeadline}</p>
           )}
         </div>
+
+        <SeoFields section="admit-cards" doc={formData} isNew={!initialData?.title} onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))} />
 
         <div className="flex justify-end space-x-2 pt-4">
           <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>

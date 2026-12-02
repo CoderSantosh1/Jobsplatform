@@ -2,6 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { EXAMS } from "@/lib/exams";
 
+const FOOTER_EXAM_LINKS = 12;
+
 export default function Footer() {
   return (
     <footer className="bg-gray-100 border-t border-gray-200 ">
@@ -11,11 +13,6 @@ export default function Footer() {
           <div >
             <h3 className="text-lg font-bold text-red-700 mb-3 ">Quick Links</h3>
             <ul className="space-y-2">
-              <li>
-                <Link href="/" className="text-blue-600 hover:text-blue-800">
-                  Home
-                </Link>
-              </li>
               <li>
                 <Link
                   href="/jobs"
@@ -63,18 +60,10 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/quizzes"
+                  href="/test-series"
                   className="text-blue-600 hover:text-blue-800"
                 >
-                  Free Mock Tests
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/contact"
-                  className="text-blue-600 hover:text-blue-800"
-                >
-                  Contact Us
+                  Free Test Series
                 </Link>
               </li>
             </ul>
@@ -112,14 +101,6 @@ export default function Footer() {
                   height={24}
                 />
               </a>
-              <a href="#" className="text-blue-600 hover:text-blue-800">
-                <Image
-                  src="/facebook.png"
-                  alt="Facebook"
-                  width={24}
-                  height={24}
-                />
-              </a>
               <a
                 href="https://www.instagram.com/sarkariresultsnow/"
                 className="text-blue-600 hover:text-blue-800"
@@ -139,7 +120,8 @@ export default function Footer() {
         <div className="border-t border-gray-200 pt-4 mb-4">
           <h3 className="text-lg font-bold text-red-700 mb-2 text-center">Popular Exams</h3>
           <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
-            {EXAMS.map((e) => (
+            {/* Capped so the shared footer stays around 30 links in total. */}
+            {EXAMS.slice(0, FOOTER_EXAM_LINKS).map((e) => (
               <li key={e.slug}>
                 <Link href={`/${e.slug}`} className="text-blue-600 hover:text-blue-800">
                   {e.name}

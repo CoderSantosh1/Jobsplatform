@@ -8,6 +8,9 @@ import AnswerKeyForm from './AnswerKeyForm';
 import { adminFetch } from '@/lib/admin-fetch';
 
 interface AnswerKey {
+  seoTitle?: string;
+  metaDescription?: string;
+  examKey?: string;
   _id: string;
   title: string;
   organization: string;

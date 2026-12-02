@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import Link from "next/link";
 import Script from "next/script";
 import { BookOpen, FileText, GraduationCap, Lightbulb, Monitor, Target, type LucideIcon } from "lucide-react";
@@ -7,16 +5,13 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import AnnouncementBar from "@/components/ui/AnnouncementBar";
 import Iconsocialmedia from "@/components/ui/iconsocialmedia";
-import PopularExamsClient, {
-  type Category,
-} from "./PopularExamsClient";
 import { connectToDatabase } from "@/lib/db";
 import Job from "@/lib/models/Job";
 import Result from "@/lib/models/Result";
 import AdmitCard from "@/lib/models/AdmitCard";
 import AnswerKey from "@/lib/models/AnswerKey";
 import Admission from "@/lib/models/Admission";
-import QuizCategory from "@/lib/models/QuizCategory";
+import { categoryHref, getCategoryGroups } from "@/lib/quizzes";
 import { detailPath } from "@/lib/slug";
 import { PUBLIC_FILTER } from "@/lib/content";
 import { getPostRedirects } from "@/lib/live-redirects";
@@ -85,6 +80,65 @@ interface AdmissionItem {
   postedDate: string;
 }
 
+const HOME_TEST_SERIES_HUBS = 8;
+const HOME_POSTS = 10;
+
+type PostLink = { href: string; title: string; expired?: boolean };
+
+/** Three side-by-side lists of the newest posts, with a "View all" link under each. */
+function PostTable({ columns }: { columns: { heading: string; href: string; more: string; items: PostLink[] }[] }) {
+  const rows = Math.min(HOME_POSTS, Math.max(...columns.map((c) => c.items.length)));
+  return (
+    <div className="w-full overflow-x-auto hide-scrollbar">
+      <table className="w-full table-fixed border-collapse border border-orange-500 text-xs sm:text-sm md:text-base">
+        <thead>
+          <tr className="bg-red-600 text-[#FCFCD8] font-bold">
+            {columns.map((c) => (
+              <th key={c.heading} className="p-2 text-center break-words whitespace-normal w-1/3">
+                <h2>{c.heading}</h2>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: rows }).map((_, index) => (
+            <tr key={index} className="border-t-2 border-red-500 hover:bg-[#fdfefe]">
+              {columns.map((c) => {
+                const item = c.items[index];
+                return (
+                  <td key={c.heading} className="p-2 border-x text-left align-top break-words whitespace-pre-wrap">
+                    {item ? (
+                      <>
+                        <Link href={item.href} className="text-[#014F59] hover:underline hover:text-blue-800">
+                          {item.title}
+                        </Link>
+                        {item.expired && (
+                          <span className="ml-1 inline-block rounded bg-red-600 px-1.5 text-[11px] font-bold uppercase text-white">Expired</span>
+                        )}
+                      </>
+                    ) : (
+                      "-"
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+          <tr className="hover:bg-[#FFF8CC]">
+            {columns.map((c) => (
+              <td key={c.heading} className="p-2 border-x text-center align-top">
+                <Link href={c.href} className="text-blue-600 font-semibold hover:underline">
+                  {c.more}
+                </Link>
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function toPlain<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
@@ -100,7 +154,7 @@ async function getHomeData() {
       AdmitCard.find(PUBLIC_FILTER["admit-cards"]).sort({ applicationDeadline: -1 }).select("_id title organization").limit(11).lean(),
       AnswerKey.find(PUBLIC_FILTER["answer-keys"]).sort({ postedDate: -1 }).select("_id title organization").limit(11).lean(),
       Admission.find(PUBLIC_FILTER.admissions).sort({ postedDate: -1 }).select("_id title organization").limit(11).lean(),
-      QuizCategory.find().lean(),
+      getCategoryGroups(),
     ]);
   // Posts with an approved redirect (admin Redirect Manager) are not linked.
   const redirects = await getPostRedirects();
@@ -111,7 +165,8 @@ async function getHomeData() {
     admitCards: dropRedirectedPosts(redirects, "admit-cards", toPlain(admitCards) as unknown as AdmitCardItem[]),
     answerKeys: dropRedirectedPosts(redirects, "answer-keys", toPlain(answerKeys) as unknown as AnswerKeyItem[]),
     admissions: dropRedirectedPosts(redirects, "admissions", toPlain(admissions) as unknown as AdmissionItem[]),
-    categories: pickHomeCategories(toPlain(categories) as unknown as Category[]),
+    // At most 8 test-series hubs on the homepage; every exam is one click away on /test-series.
+    categories: pickHomeCategories(categories).slice(0, HOME_TEST_SERIES_HUBS),
   };
 }
 
@@ -119,73 +174,23 @@ export default async function Home() {
   const { jobs, results, admitCards, answerKeys, admissions, categories } =
     await getHomeData();
 
-  const marqueeItems = [
-    ...results.slice(0, 5).map((item) => ({
-      id: item._id,
-      text: item.title,
-      href: detailPath("results", item),
+  const top = (items: PostLink[]) => items.slice(0, HOME_POSTS);
+  const jobLinks = top(
+    jobs.map((j) => ({
+      href: detailPath("jobs", j),
+      title: j.title,
+      expired: isPastDeadline(parseDate(j.lastDateApplyOnline) ?? parseDate(j.applicationDeadline)),
     })),
-    ...jobs.slice(0, 5).map((item) => ({
-      id: item._id,
-      text: item.title,
-      href: detailPath("jobs", item),
-    })),
-    ...admitCards.slice(0, 5).map((item) => ({
-      id: item._id,
-      text: item.title,
-      href: detailPath("admit-cards", item),
-    })),
-  ];
-
-  // 700 shades keep at least 4.5:1 contrast on white (the 500 shades failed the accessibility check).
-  const baseColors = [
-    "text-red-700",
-    "text-green-700",
-    "text-blue-700",
-    "text-yellow-800",
-    "text-purple-700",
-    "text-pink-700",
-    "text-orange-700",
-    "text-teal-700",
-    "text-indigo-700",
-    "text-rose-700",
-  ];
-
-  const hoverColors = [
-    "hover:text-blue-800",
-    "hover:text-pink-800",
-    "hover:text-orange-800",
-    "hover:text-purple-800",
-    "hover:text-green-800",
-    "hover:text-red-800",
-    "hover:text-yellow-900",
-    "hover:text-rose-800",
-    "hover:text-teal-800",
-    "hover:text-indigo-800",
-  ];
+  );
+  const resultLinks = top(results.map((r) => ({ href: detailPath("results", r), title: r.title })));
+  const admitLinks = top(admitCards.map((a) => ({ href: detailPath("admit-cards", a), title: a.title })));
+  const answerKeyLinks = top(answerKeys.map((a) => ({ href: detailPath("answer-keys", a), title: a.title })));
+  const admissionLinks = top(admissions.map((a) => ({ href: detailPath("admissions", a), title: a.title })));
+  const guideLinks = EXAM_GUIDES.map((g) => ({ href: g.href, title: g.title }));
 
   return (
     <>
       <Header />
-      <Script
-        id="adsbygoogle-init"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{
-          __html: "(adsbygoogle = window.adsbygoogle || []).push({});",
-        }}
-      />
-      <div className="my-6 flex justify-center">
-        <ins
-          className="adsbygoogle"
-          style={{ display: "block", maxWidth: "100%" }}
-          data-ad-client="ca-pub-6447497690677792"
-          data-ad-slot="3013342039"
-          data-ad-format="auto"
-          data-full-width-responsive="true"
-          data-adtest="on"
-        ></ins>
-      </div>
-
       <Iconsocialmedia />
       <div className="bg-[#fff] min-h-screen">
         <main className="flex flex-col items-center justify-center w-full max-w-7xl mx-auto px-2 sm:px-4">
@@ -193,214 +198,77 @@ export default async function Home() {
             <h1 className="text-xl md:text-2xl font-bold text-center text-gray-900">
               Sarkari Result 2026 – Latest Govt Jobs, Results, Admit Cards &amp; Free Mock Tests
             </h1>
-            <nav aria-label="Main sections" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            <nav aria-label="Main sections" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
               {QUICK_LINKS.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className={`rounded-lg px-3 py-3 text-center text-white shadow transition ${l.cls} last:col-span-2 sm:last:col-span-1`}
-                >
+                <Link key={l.href} href={l.href} className={`rounded-lg px-3 py-3 text-center text-white shadow transition ${l.cls}`}>
                   <span className="block text-base font-bold sm:text-lg">{l.label}</span>
                   <span className="block text-xs">{l.hint}</span>
                 </Link>
               ))}
             </nav>
-            <div className="bg-[#fFfFff] min-h-screen">
-              <main className="flex flex-col items-center justify-center bg-[#fFfFf] w-full max-w-7xl mx-auto px-2 sm:px-4">
-                <div className="w-full space-y-6 py-4">
-                  <div className="w-full overflow-hidden">
-                    <div className="inline-block whitespace-nowrap animate-marquee text-sm sm:text-base">
-                      {marqueeItems.reduce<ReactNode[]>((acc, item, idx) => {
-                        if (idx !== 0) {
-                          acc.push(
-                            <span key={`sep-${idx}`} className="mx-1 text-gray-400">
-                              |
-                            </span>
-                          );
-                        }
 
-                        acc.push(
-                          <Link
-                            key={`item-${item.id}`}
-                            href={item.href}
-                            className={`font-medium inline-block transition-colors duration-200 ${baseColors[idx % baseColors.length]} ${hoverColors[idx % hoverColors.length]}`}
-                          >
-                            {item.text}
-                          </Link>
-                        );
+            {/* The newest posts come first: they are what visitors (and Google) come for. */}
+            <PostTable
+              columns={[
+                { heading: "Latest Jobs", href: "/jobs", more: "View All Government Jobs", items: jobLinks },
+                { heading: "Latest Results", href: "/results", more: "View All Exam Results", items: resultLinks },
+                { heading: "Latest Admit Cards", href: "/admit-cards", more: "View All Admit Cards", items: admitLinks },
+              ]}
+            />
 
-                        return acc;
-                      }, [])}
-                    </div>
-                  </div>
-
-                  <div className="w-full">
-                    <div className="w-full overflow-x-auto hide-scrollbar">
-                      <table className="w-full table-fixed border-collapse border border-orange-500 text-xs sm:text-sm md:text-base">
-                        <thead>
-                          <tr className="bg-red-600 text-[#FCFCD8] font-bold">
-                            <th className="p-2 text-center break-words whitespace-normal w-1/3">Result</th>
-                            <th className="p-2 text-center break-words whitespace-normal w-1/3">Latest Jobs</th>
-                            <th className="p-2 text-center break-words whitespace-normal w-1/3">Exam Preparation</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {Array.from({
-                            length: Math.min(10, Math.max(results.length, jobs.length, EXAM_GUIDES.length)),
-                          }).map((_, index) => (
-                            <tr key={index} className="border-t-2 border-red-500 hover:bg-[#fdfefe]">
-                              <td className="p-2 border-x text-left align-top break-words whitespace-pre-wrap">
-                                {results[index] ? (
-                                  <Link href={detailPath('results', results[index])} className="text-[#014F59] hover:underline hover:text-blue-800">
-                                    {results[index].title}
-                                  </Link>
-                                ) : (
-                                  "-"
-                                )}
-                              </td>
-                              <td className="p-2 border-x text-left align-top break-words whitespace-pre-wrap">
-                                {jobs[index] ? (
-                                  <>
-                                    <Link href={detailPath('jobs', jobs[index])} className="text-[#014F59] hover:underline hover:text-blue-800">
-                                      {jobs[index].title}
-                                    </Link>
-                                    {isPastDeadline(parseDate(jobs[index].lastDateApplyOnline) ?? parseDate(jobs[index].applicationDeadline)) && (
-                                      <span className="ml-1 inline-block rounded bg-red-600 px-1.5 text-[11px] font-bold uppercase text-white">Expired</span>
-                                    )}
-                                  </>
-                                ) : (
-                                  "-"
-                                )}
-                              </td>
-                              <td className="p-2 text-left align-top break-words whitespace-pre-wrap">
-                                {EXAM_GUIDES[index] ? (
-                                  (() => {
-                                    const g = EXAM_GUIDES[index];
-                                    return (
-                                      <Link href={g.href} className="group flex items-center gap-2 text-gray-900 hover:text-blue-800">
-                                        {/* Narrow phones: title only, so the row stays as short as the other two columns. */}
-                                        <g.icon aria-hidden="true" className={`hidden h-6 w-6 shrink-0 sm:block ${g.tone}`} />
-                                        <span className="group-hover:underline">
-                                          {g.title}
-                                          <span className="hidden sm:inline"> – {g.detail}</span>
-                                        </span>
-                                      </Link>
-                                    );
-                                  })()
-                                ) : (
-                                  "-"
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                          {(
-
-                            <tr className="hover:bg-[#FFF8CC]">
-                              <td className="text-center">
-                                {results.length > 10 && (
-                                  <Link href="/results" className="text-blue-600 font-semibold hover:underline">
-                                    View All Exam Results
-                                  </Link>
-                                )}
-                              </td>
-                              <td className="p-2 border-x text-center align-top break-words whitespace-pre-wrap">
-                                {jobs.length > 10 && (
-                                  <Link href="/jobs" className="text-blue-600 font-semibold hover:underline">
-                                    View All Government Jobs
-                                  </Link>
-                                )}
-                              </td>
-                              <td className="text-center">
-                                <Link href="/test-series" className="text-blue-600 font-semibold hover:underline">
-                                  Explore Exam Preparation
-                                </Link>
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                  <div className="w-full">
-                    <div className="w-full overflow-x-auto hide-scrollbar">
-                      <table className="w-full table-fixed border-collapse border border-orange-500 text-xs sm:text-sm md:text-base">
-                        <thead>
-                          <tr className="bg-red-600 text-[#FCFCD8] font-bold">
-                            <th className="p-2 text-center break-words whitespace-normal w-1/3">Admit Card</th>
-                            <th className="p-2 text-center break-words whitespace-normal w-1/3">Answer Key</th>
-                            <th className="p-2 text-center break-words whitespace-normal w-1/3">Admission</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {Array.from({
-                            length: Math.min(10, Math.max(admitCards.length, answerKeys.length, admissions.length)),
-                          }).map((_, index) => (
-                            <tr key={index} className="border-t-2 border-red-500 hover:bg-[#f5f7f2]">
-                              <td className="p-2 border-x text-left align-top break-words whitespace-pre-wrap">
-                                {admitCards[index] ? (
-                                  <Link href={detailPath('admit-cards', admitCards[index])} className="text-[#014F59] hover:underline hover:text-blue-800">
-                                    {admitCards[index].title}
-                                  </Link>
-                                ) : (
-                                  "-"
-                                )}
-                              </td>
-                              <td className="p-2 border-x text-left align-top break-words whitespace-pre-wrap">
-                                {answerKeys[index] ? (
-                                  <Link href={detailPath('answer-keys', answerKeys[index])} className="text-[#014F59] hover:underline hover:text-blue-800">
-                                    {answerKeys[index].title}
-                                  </Link>
-                                ) : (
-                                  "-"
-                                )}
-                              </td>
-                              <td className="p-2 text-left align-top break-words whitespace-pre-wrap">
-                                {admissions[index] ? (
-                                  <Link href={detailPath('admissions', admissions[index])} className="text-[#014F59] hover:underline hover:text-blue-800">
-                                    {admissions[index].title}
-                                  </Link>
-                                ) : (
-                                  "-"
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                          {(admitCards.length > 10 || answerKeys.length > 10 || admissions.length > 10) && (
-                            <tr className="hover:bg-[#FFF8CC]">
-                              <td className="text-center">
-                                {admitCards.length > 10 && (
-                                  <Link href="/admit-cards" className="text-blue-600 font-semibold hover:underline">
-                                    View All Admit Cards
-                                  </Link>
-                                )}
-                              </td>
-                              <td className="p-2 border-x text-center align-top break-words whitespace-pre-wrap">
-                                {answerKeys.length > 10 && (
-                                  <Link href="/answer-keys" className="text-blue-600 font-semibold hover:underline">
-                                    View All Answer Keys
-                                  </Link>
-                                )}
-                              </td>
-                              <td className="p-2 text-center align-top break-words whitespace-pre-wrap">
-                                {admissions.length > 10 && (
-                                  <Link href="/admissions" className="text-blue-600 font-semibold hover:underline">
-                                    View All Admission Updates
-                                  </Link>
-                                )}
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              </main>
+            <Script
+              id="adsbygoogle-init"
+              strategy="afterInteractive"
+              dangerouslySetInnerHTML={{
+                __html: "(adsbygoogle = window.adsbygoogle || []).push({});",
+              }}
+            />
+            <div className="flex justify-center">
+              <ins
+                className="adsbygoogle"
+                style={{ display: "block", maxWidth: "100%" }}
+                data-ad-client="ca-pub-6447497690677792"
+                data-ad-slot="3013342039"
+                data-ad-format="auto"
+                data-full-width-responsive="true"
+                data-adtest="on"
+              ></ins>
             </div>
-          </div>
 
-          <PopularExamsClient categories={categories} />
+            <PostTable
+              columns={[
+                { heading: "Answer Keys", href: "/answer-keys", more: "View All Answer Keys", items: answerKeyLinks },
+                { heading: "Admissions", href: "/admissions", more: "View All Admission Updates", items: admissionLinks },
+                { heading: "Exam Preparation", href: "/test-series", more: "Explore Exam Preparation", items: guideLinks },
+              ]}
+            />
+
+            {categories.length > 0 && (
+              <section aria-labelledby="home-test-series" className="w-full">
+                <h2 id="home-test-series" className="text-lg md:text-xl font-bold text-red-800 mb-3">
+                  Free Test Series by Exam Category
+                </h2>
+                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {categories.map((c) => (
+                    <li key={c.slug}>
+                      <Link
+                        href={categoryHref(c)}
+                        className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100"
+                      >
+                        <span>{c.name}</span>
+                        <span className="text-xs font-normal text-gray-600">{c.count} tests</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-right">
+                  <Link href="/test-series" className="text-sm font-semibold text-blue-700 hover:underline">
+                    All test series →
+                  </Link>
+                </p>
+              </section>
+            )}
+          </div>
         </main>
       </div>
 

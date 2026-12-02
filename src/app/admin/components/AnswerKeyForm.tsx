@@ -1,11 +1,12 @@
 'use client';
 
+import SeoFields, { type SeoFieldValues } from './SeoFields';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 
-interface AnswerKeyFormData {
+interface AnswerKeyFormData extends SeoFieldValues {
   _id?: string;
   title: string;
   organization: string;
@@ -185,6 +186,8 @@ export default function AnswerKeyForm({
             <option value="draft">Draft</option>
           </Select>
         </div>
+
+        <SeoFields section="answer-keys" doc={formData} isNew={!initialData?.title} onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))} />
 
         <div className="flex justify-end space-x-2 pt-4">
           {onCancel && (

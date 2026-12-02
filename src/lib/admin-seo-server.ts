@@ -25,6 +25,9 @@ export const SECTIONS: { section: Section; label: string; model: Model<any> }[] 
 // Only the fields the title/description builders read; long body text is cut in the database.
 const FIELDS = {
   title: 1,
+  seoTitle: 1,
+  metaDescription: 1,
+  examKey: 1,
   organization: 1,
   status: 1,
   totalVacancy: 1,

@@ -31,6 +31,7 @@ const SECTIONS = [
   { value: "admissions", label: "Admissions" },
 ];
 const ISSUE_TONE: Record<ContentIssue, Tone> = {
+  "no-seo-title": "amber",
   "title-cut": "amber",
   "title-short": "amber",
   "description-short": "amber",

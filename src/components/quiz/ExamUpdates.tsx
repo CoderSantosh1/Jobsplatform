@@ -3,12 +3,20 @@ import { SECTION_LABEL, type RelatedLink } from "@/lib/content";
 import type { Section } from "@/lib/slug";
 
 /** Latest jobs, admit cards, answer keys and results whose title mentions an exam. */
-export default function ExamUpdates({ name, posts }: { name: string; posts: Record<Section, RelatedLink[]> }) {
+export default function ExamUpdates({
+  name,
+  posts,
+  heading,
+}: {
+  name: string;
+  posts: Record<Section, RelatedLink[]>;
+  heading?: string;
+}) {
   const sections = (Object.keys(posts) as Section[]).filter((s) => posts[s].length > 0);
   if (!sections.length) return null;
   return (
     <section className="mt-8">
-      <h2 className="text-xl font-bold text-red-800 mb-3">Latest {name} Updates</h2>
+      <h2 className="text-xl font-bold text-red-800 mb-3">{heading ?? `Latest ${name} Updates`}</h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {sections.map((s) => (
           <div key={s} className="bg-white border border-gray-200 rounded-lg p-4">

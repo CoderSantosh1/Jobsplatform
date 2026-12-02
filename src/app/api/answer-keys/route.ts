@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { notifyPostChanged } from "@/lib/indexnow";
 import connectDB from '@/lib/db';
 import AnswerKey from '@/lib/models/AnswerKey';
 import { requireAdmin } from '@/lib/admin-guard';
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
     }
 
     const answerKey = await AnswerKey.create(body);
+    notifyPostChanged("answer-keys", answerKey); // IndexNow (Bing); runs after the response, never fails the save
 
     return NextResponse.json(
       { success: true, data: answerKey },

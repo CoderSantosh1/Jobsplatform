@@ -40,7 +40,30 @@ export function uniquePct(r: Pick<AuditRow, "sharedPct">): number | null {
   return r.sharedPct === null ? null : +(100 - r.sharedPct).toFixed(1);
 }
 
-export type AuditFilters = { q?: string; category?: string; action?: string; type?: string; sort?: keyof AuditRow | "uniquePct" | "completeness"; dir?: "asc" | "desc" };
+/** Thresholds for letting a test-series exam page be indexed. Change here; sitemap, robots meta and admin follow. */
+export const TEST_SERIES_INDEX_RULES = {
+  /** Minimum share of the page's own (not shared) questions, in percent. */
+  minUniquePct: 50,
+  /** Minimum number of related job/result/admit-card posts. */
+  minRelatedPosts: 1,
+} as const;
+
+/**
+ * True when a test-series page may be indexed: a "Keep" category hub, or a live page with at least
+ * TEST_SERIES_INDEX_RULES.minUniquePct own questions and TEST_SERIES_INDEX_RULES.minRelatedPosts related posts.
+ * Noindex, consolidate and 404 rows are never indexable.
+ */
+export function isTestSeriesIndexable(
+  r: Pick<AuditRow, "action" | "status" | "sharedPct" | "relatedPosts"> | null | undefined,
+): boolean {
+  if (!r || r.status !== 200) return false;
+  if (r.action === "KEEP") return true;
+  if (r.action !== "IMPROVE") return false;
+  const unique = uniquePct(r);
+  return unique !== null && unique >= TEST_SERIES_INDEX_RULES.minUniquePct && (r.relatedPosts ?? 0) >= TEST_SERIES_INDEX_RULES.minRelatedPosts;
+}
+
+export type AuditFilters = { q?: string; category?: string; action?: string; type?: string; sort?: keyof AuditRow | "uniquePct" | "completeness" | "indexableNow"; dir?: "asc" | "desc" };
 
 export function filterAuditRows<T extends AuditRow>(rows: T[], f: AuditFilters): T[] {
   const q = f.q?.trim().toLowerCase();
@@ -54,7 +77,8 @@ export function filterAuditRows<T extends AuditRow>(rows: T[], f: AuditFilters):
   if (!f.sort) return out;
   const key = f.sort;
   const sign = f.dir === "desc" ? -1 : 1;
-  const val = (r: T) => (key === "uniquePct" ? uniquePct(r) : ((r as Record<string, unknown>)[key] as unknown));
+  const val = (r: T) =>
+    key === "uniquePct" ? uniquePct(r) : key === "indexableNow" ? (isTestSeriesIndexable(r) ? 1 : 0) : ((r as Record<string, unknown>)[key] as unknown);
   return [...out].sort((a, b) => {
     const x = val(a), y = val(b);
     if (x === y) return 0;
@@ -68,13 +92,13 @@ export function filterAuditRows<T extends AuditRow>(rows: T[], f: AuditFilters):
 export function auditCsv(rows: (AuditRow & { completeness?: number | null })[]): string {
   const cols = [
     "name", "path", "category", "type", "status", "action", "tests", "uniquePct", "sharedPct", "reusedSamples",
-    "templatePct", "completeness", "relatedPosts", "inSitemap", "inlinks", "reason",
+    "templatePct", "completeness", "relatedPosts", "inSitemap", "inlinks", "indexableNow", "reason",
   ] as const;
   const esc = (v: unknown) => {
     const s = v === null || v === undefined ? "" : String(v);
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const line = (r: AuditRow & { completeness?: number | null }) =>
-    cols.map((c) => esc(c === "uniquePct" ? uniquePct(r) : c === "path" ? `https://www.sarkariresultsnow.com${r.path}` : (r as Record<string, unknown>)[c])).join(",");
+    cols.map((c) => esc(c === "uniquePct" ? uniquePct(r) : c === "indexableNow" ? (isTestSeriesIndexable(r) ? "yes" : "no") : c === "path" ? `https://www.sarkariresultsnow.com${r.path}` : (r as Record<string, unknown>)[c])).join(",");
   return [cols.join(","), ...rows.map(line)].join("\n");
 }

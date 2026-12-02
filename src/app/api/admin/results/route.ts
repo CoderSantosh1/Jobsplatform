@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { notifyPostChanged } from "@/lib/indexnow";
 import { connectToDatabase } from '@/lib/db';
 import Result from '@/lib/models/Result';
 import { requireAdmin } from '@/lib/admin-guard';
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
     });
 
     await result.save();
+    notifyPostChanged("results", result); // IndexNow (Bing); runs after the response, never fails the save
   } catch (error) {
     console.error('Error creating result:', error);
     
@@ -101,6 +103,7 @@ export async function PUT(request: Request) {
       { ...body, description: body.description, updatedAt: new Date() },
       { new: true }
     );
+    notifyPostChanged("results", updatedResult); // IndexNow (Bing); runs after the response, never fails the save
 
     if (!updatedResult) {
       return NextResponse.json(

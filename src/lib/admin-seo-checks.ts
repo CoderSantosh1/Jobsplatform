@@ -1,7 +1,7 @@
 // Pure SEO checks for the admin SEO tools. No database or Next imports, so unit tests load this file directly.
 // These are internal content checks, not Google's ranking or indexing decisions.
-import { detailText } from "./detail-titles.ts";
-import { TITLE_MAX, clip, fitTitle, isPastDeadline } from "./seo.ts";
+import { detailText, postMetaDescription, postSeoTitle } from "./detail-titles.ts";
+import { TITLE_MAX, clip, isPastDeadline } from "./seo.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type AnyDoc = Record<string, any>;
@@ -10,9 +10,10 @@ export const DESCRIPTION_MAX = 160;
 export const DESCRIPTION_MIN = 70;
 export const TITLE_MIN = 25;
 
-export type ContentIssue = "title-cut" | "title-short" | "description-short" | "duplicate" | "same-search-title" | "no-organization" | "expired" | "draft";
+export type ContentIssue = "no-seo-title" | "title-cut" | "title-short" | "description-short" | "duplicate" | "same-search-title" | "no-organization" | "expired" | "draft";
 
 export const ISSUE_LABEL: Record<ContentIssue, string> = {
+  "no-seo-title": "No SEO title and title over 60",
   "title-cut": "Title cut to 60 chars",
   "title-short": "Title too short",
   "description-short": "Description too short",
@@ -39,12 +40,15 @@ export type ContentSeoRow = {
  */
 export function contentSeoRow(section: string, doc: AnyDoc, duplicate = false): ContentSeoRow {
   const text = detailText(section, doc);
-  const metaTitle = fitTitle(text.title);
-  const metaDescription = clip(text.description, DESCRIPTION_MAX);
+  // Same <title> and description as the public page: the admin's overrides, else the automatic ones.
+  const metaTitle = postSeoTitle(section, doc);
+  const metaDescription = clip(postMetaDescription(section, doc), DESCRIPTION_MAX);
   const issues: ContentIssue[] = [];
   const status = String(doc.status ?? "published");
+  const hasSeoTitle = !!String(doc.seoTitle ?? "").trim();
   if (status === "draft") issues.push("draft");
-  if (text.title.replace(/\s+/g, " ").trim().length > TITLE_MAX) issues.push("title-cut");
+  if (!hasSeoTitle && String(doc.title ?? "").replace(/\s+/g, " ").trim().length > TITLE_MAX) issues.push("no-seo-title");
+  if (!hasSeoTitle && text.title.replace(/\s+/g, " ").trim().length > TITLE_MAX) issues.push("title-cut");
   if (metaTitle.length < TITLE_MIN) issues.push("title-short");
   if (metaDescription.length < DESCRIPTION_MIN) issues.push("description-short");
   if (duplicate) issues.push("duplicate");

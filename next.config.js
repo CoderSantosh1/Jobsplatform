@@ -117,6 +117,12 @@ const nextConfig = {
       },
     ];
 
+    // IndexNow key file at /<INDEXNOW_KEY>.txt (src/app/api/indexnow-key/route.ts serves the key).
+    const indexNowKey = process.env.INDEXNOW_KEY?.trim();
+    if (indexNowKey && /^[a-zA-Z0-9-]{8,128}$/.test(indexNowKey)) {
+      rules.push({ source: `/${indexNowKey}.txt`, destination: '/api/indexnow-key' });
+    }
+
     const firebaseProject =
       process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 

@@ -1,14 +1,17 @@
 import { notFound, permanentRedirect } from "next/navigation";
+import ExamClusterLinks from "@/components/seo/ExamClusterLinks";
+import { getExamCluster } from "@/lib/exam-cluster";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Breadcrumbs from "./Breadcrumbs";
 import JsonLd from "./JsonLd";
+import { articleJsonLd } from "@/lib/structured-data";
 import PostFooter from "./PostFooter";
 import { SECTION_LABEL, getDetail, getLatest, getRelated, type Doc } from "@/lib/content";
 import { postRedirectTarget } from "@/lib/live-redirects";
 import { getTestLinks } from "@/lib/quizzes";
 import { detailSegment, type Section } from "@/lib/slug";
-import { SITE_NAME, SITE_URL, clip, displayDate, isBlank } from "@/lib/seo";
+import { SITE_URL, clip, displayDate, isBlank } from "@/lib/seo";
 
 type SimpleSection = Exclude<Section, "jobs" | "results">;
 
@@ -80,11 +83,15 @@ export default async function SimpleDetail({ section, param }: { section: Simple
   if (decodeURIComponent(param) !== segment) permanentRedirect(`/${section}/${segment}`);
 
   const cfg = CONFIG[section];
-  const [related, latest, testLinks] = await Promise.all([
+  const [relatedAll, latest, testLinks, cluster] = await Promise.all([
     getRelated(section, doc),
     getLatest(section, doc._id),
     getTestLinks(doc.title),
+    getExamCluster(doc),
   ]);
+  // Posts already listed under "More on <exam>" are not repeated under Related Updates.
+  const clusterHrefs = new Set(cluster?.posts.map((p) => p.href));
+  const related = relatedAll.filter((r) => !clusterHrefs.has(r.href));
   const link = cfg.link(doc);
   const hasLink = !isBlank(link);
   const body = cfg.body(doc);
@@ -92,17 +99,7 @@ export default async function SimpleDetail({ section, param }: { section: Simple
   const requirements: string[] = (doc.requirements ?? []).filter((r: unknown) => !isBlank(r));
   const path = `/${section}/${segment}`;
 
-  const article = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: clip(doc.title, 110),
-    description: clip(body || doc.title, 200),
-    datePublished: new Date(doc.createdAt ?? doc.postedDate ?? Date.now()).toISOString(),
-    dateModified: new Date(doc.updatedAt ?? doc.postedDate ?? doc.createdAt ?? Date.now()).toISOString(),
-    author: { "@type": "Organization", name: `${SITE_NAME} Team`, url: `${SITE_URL}/about` },
-    publisher: { "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.png` } },
-    mainEntityOfPage: `${SITE_URL}${path}`,
-  };
+  const article = articleJsonLd(doc, `${SITE_URL}${path}`, body);
 
   return (
     <>
@@ -165,6 +162,7 @@ export default async function SimpleDetail({ section, param }: { section: Simple
             </section>
           )}
 
+          <ExamClusterLinks cluster={cluster} />
           <PostFooter
             updatedAt={doc.updatedAt ?? doc.postedDate ?? doc.createdAt}
             officialUrl={hasLink ? link : undefined}

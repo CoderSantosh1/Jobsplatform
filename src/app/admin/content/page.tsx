@@ -19,6 +19,7 @@ import CategoryManager from "../components/CategoryManager";
 import PushComposer from "../components/PushComposer";
 import { off } from "process";
 import { adminFetch } from "@/lib/admin-fetch";
+import SeoFields, { type SeoFieldValues } from "../components/SeoFields";
 
 interface JobFormData {
   title: string;
@@ -47,7 +48,7 @@ interface JobFormData {
   paymentMethod?: string;
 }
 
-interface AdmitCardFormData {
+interface AdmitCardFormData extends SeoFieldValues {
   title: string;
   description: string;
   organization: string;
@@ -57,7 +58,7 @@ interface AdmitCardFormData {
   location: string;
   downloadAdmitcardLink: string;
 }
-interface ResultFormData {
+interface ResultFormData extends SeoFieldValues {
   title: string;
   organization: string;
   resultDate: string;
@@ -625,6 +626,12 @@ function ContentManager() {
                     className="w-full p-2 border rounded-md"
                   />
                 </div>
+                <SeoFields
+                  section="results"
+                  doc={resultsFormData}
+                  isNew
+                  onChange={(patch) => setResultsFormData((prev) => ({ ...prev, ...patch }))}
+                />
                 <Button type="submit" className="w-full">
                   Post Result
                 </Button>
@@ -791,6 +798,12 @@ function ContentManager() {
                   />
                 </div>
 
+                <SeoFields
+                  section="admit-cards"
+                  doc={admitCardFormData}
+                  isNew
+                  onChange={(patch) => setAdmitCardFormData((prev) => ({ ...prev, ...patch }))}
+                />
                 <Button type="submit" className="w-full">
                   Post Admit Card
                 </Button>

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { notifyPostChanged } from "@/lib/indexnow";
 import { connectToDatabase as connectDB } from '@/lib/db';
 import Job from '@/lib/models/Job';
 import { requireAdmin } from '@/lib/admin-guard';
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
     console.log('Creating job with data:', JSON.stringify(jobData, null, 2));
     
     const job = await Job.create(jobData);
+    notifyPostChanged("jobs", job); // IndexNow (Bing); runs after the response, never fails the save
     console.log('Job created successfully. Full job data:', JSON.stringify(job.toObject(), null, 2));
 
     // Fetch the complete job data including all fields

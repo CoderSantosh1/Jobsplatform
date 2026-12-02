@@ -9,6 +9,9 @@ import { adminFetch } from '@/lib/admin-fetch';
 // Define the structure of an Admission, mirroring AdmitCard for now
 // TODO: Adjust this interface based on the actual Admission data structure
 interface Admission {
+  seoTitle?: string;
+  metaDescription?: string;
+  examKey?: string;
   _id: string;
   title: string;
   organization: string;
@@ -25,6 +28,9 @@ interface Admission {
 // Define the expected props for AdmissionForm if it's different from AdmitCardForm
 // For now, assuming AdmissionForm takes similar props to AdmitCardForm's onSubmit
 interface AdmissionFormData {
+  seoTitle?: string;
+  metaDescription?: string;
+  examKey?: string;
   title: string;
   organization: string;
   applicationDeadline: string;
@@ -189,6 +195,9 @@ export default function AdmissionList() {
                 applicationLink: editingAdmission.applicationLink,
                 status: editingAdmission.status,
                 content: editingAdmission.content, // Pass content field
+                seoTitle: editingAdmission.seoTitle,
+                metaDescription: editingAdmission.metaDescription,
+                examKey: editingAdmission.examKey,
               }}
               onSubmit={handleUpdate}
               onCancel={() => setEditingAdmission(null)}

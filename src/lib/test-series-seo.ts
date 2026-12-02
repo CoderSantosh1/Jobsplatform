@@ -1,14 +1,12 @@
 // Test-series SEO rules derived from the audited snapshot (read-only).
 // Used by /test-series/[category]/[sub], next.config.js redirects, and sitemap filtering.
 import snapshot from "./admin-data/test-series-audit.json";
+import { isTestSeriesIndexable, type AuditRow } from "./admin-seo-rules";
 
-type SnapshotRow = {
-  path: string;
-  action: string;
-  reason?: string;
-};
+type SnapshotRow = AuditRow;
 
-const rows = (snapshot as { rows: SnapshotRow[] }).rows;
+const rows = (snapshot as unknown as { rows: SnapshotRow[] }).rows;
+const byPath = new Map(rows.map((r) => [r.path, r]));
 
 /** 58 duplicate/low-value test-series pages that should be noindexed until exam-specific questions are added. */
 export const NOINDEX_TEST_SERIES_PATHS = new Set<string>(
@@ -32,10 +30,26 @@ export const CONSOLIDATED_TEST_SERIES_SOURCES = new Set<string>(
   CONSOLIDATED_TEST_SERIES_REDIRECTS.map((r) => r.source),
 );
 
-export function isTestSeriesNoindex(path: string): boolean {
-  return NOINDEX_TEST_SERIES_PATHS.has(path);
+/**
+ * Whether a test-series exam page (/test-series/<category>/<exam>) may be indexed, using the audit metrics and
+ * isTestSeriesIndexable (thresholds in TEST_SERIES_INDEX_RULES). Pages not in the audit have no evidence of unique
+ * content yet, so they stay noindex until the next audit. A single-exam category redirects to its only exam page,
+ * so that page inherits the category hub's verdict.
+ */
+export function isTestSeriesPathIndexable(path: string, opts: { onlyExamInCategory?: boolean } = {}): boolean {
+  if (CONSOLIDATED_TEST_SERIES_SOURCES.has(path)) return false;
+  if (isTestSeriesIndexable(byPath.get(path))) return true;
+  if (opts.onlyExamInCategory) {
+    const hub = path.split("/").slice(0, 3).join("/");
+    return isTestSeriesIndexable(byPath.get(hub));
+  }
+  return false;
 }
 
-export function isTestSeriesExcludedFromSitemap(path: string): boolean {
-  return NOINDEX_TEST_SERIES_PATHS.has(path) || CONSOLIDATED_TEST_SERIES_SOURCES.has(path);
+export function isTestSeriesNoindex(path: string, opts: { onlyExamInCategory?: boolean } = {}): boolean {
+  return !isTestSeriesPathIndexable(path, opts);
+}
+
+export function isTestSeriesExcludedFromSitemap(path: string, opts: { onlyExamInCategory?: boolean } = {}): boolean {
+  return !isTestSeriesPathIndexable(path, opts);
 }

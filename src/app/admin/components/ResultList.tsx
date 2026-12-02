@@ -9,6 +9,9 @@ import ResultForm from './ResultForm';
 import { adminFetch } from '@/lib/admin-fetch';
 
 interface Result {
+  seoTitle?: string;
+  metaDescription?: string;
+  examKey?: string;
   _id: string;
   title: string;
   organization: string;
@@ -26,6 +29,9 @@ interface Result {
 }
 
 interface ResultFormData {
+  seoTitle?: string;
+  metaDescription?: string;
+  examKey?: string;
   title: string;
   organization: string;
   resultDate: string;
@@ -86,7 +92,10 @@ export default function ResultList() {
       status: result.status,
       description: result.description,
       officalwebsites: result.officalwebsites ? result.officalwebsites.join(', ') : '',
-      downloadnotificationresultlis: result.downloadnotificationresultlis ? result.downloadnotificationresultlis.join(', ') : ''
+      downloadnotificationresultlis: result.downloadnotificationresultlis ? result.downloadnotificationresultlis.join(', ') : '',
+      seoTitle: result.seoTitle || '',
+      metaDescription: result.metaDescription || '',
+      examKey: result.examKey || '',
     };
     setEditingResult({ id: result._id, data: resultForForm });
     window.scrollTo({ top: 0, behavior: 'smooth' });

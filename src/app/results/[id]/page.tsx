@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
+import ExamClusterLinks from "@/components/seo/ExamClusterLinks";
+import { getExamCluster } from "@/lib/exam-cluster";
 import { notFound, permanentRedirect } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/seo/Breadcrumbs";
 import JsonLd from "@/components/seo/JsonLd";
+import { articleJsonLd } from "@/lib/structured-data";
 import PostFooter from "@/components/seo/PostFooter";
 import { getDetail, getLatest, getRelated } from "@/lib/content";
 import { postRedirectTarget } from "@/lib/live-redirects";
 import { getTestLinks } from "@/lib/quizzes";
 import { detailMetadata } from "@/lib/seo-server";
 import { detailSegment } from "@/lib/slug";
-import { SITE_NAME, SITE_URL, clip, displayDate, isBlank } from "@/lib/seo";
+import { SITE_URL, clip, displayDate, isBlank } from "@/lib/seo";
 
 export const revalidate = 300;
 export async function generateStaticParams() {
@@ -35,11 +38,15 @@ export default async function ResultDetailPage({ params }: Props) {
   const segment = detailSegment(result);
   if (decodeURIComponent(id) !== segment) permanentRedirect(`/results/${segment}`);
 
-  const [related, latest, testLinks] = await Promise.all([
+  const [relatedAll, latest, testLinks, cluster] = await Promise.all([
     getRelated("results", result),
     getLatest("results", result._id),
     getTestLinks(result.title),
+    getExamCluster(result),
   ]);
+  // Posts already listed under "More on <exam>" are not repeated under Related Updates.
+  const clusterHrefs = new Set(cluster?.posts.map((p) => p.href));
+  const related = relatedAll.filter((r) => !clusterHrefs.has(r.href));
 
   const downloadLinks = [result.downloadLink, result.downloadLink1, result.downloadLink2, result.downloadLink3]
     .filter((l): l is string => typeof l === "string" && !isBlank(l))
@@ -63,17 +70,7 @@ export default async function ResultDetailPage({ params }: Props) {
     official && { label: "Official Website", link: official, text: `${result.organization} official website` },
   ].filter(Boolean) as { label: string; link: string; text: string }[];
 
-  const article = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: clip(result.title, 110),
-    description: clip(result.description, 200),
-    datePublished: new Date(result.createdAt ?? result.resultDate ?? Date.now()).toISOString(),
-    dateModified: new Date(result.updatedAt ?? result.createdAt ?? Date.now()).toISOString(),
-    author: { "@type": "Organization", name: `${SITE_NAME} Team`, url: `${SITE_URL}/about` },
-    publisher: { "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.png` } },
-    mainEntityOfPage: `${SITE_URL}/results/${segment}`,
-  };
+  const article = articleJsonLd(result, `${SITE_URL}/results/${segment}`);
 
   return (
     <>
@@ -139,6 +136,7 @@ export default async function ResultDetailPage({ params }: Props) {
             </section>
           )}
 
+          <ExamClusterLinks cluster={cluster} />
           <PostFooter
             updatedAt={result.updatedAt ?? result.createdAt}
             officialUrl={official}

@@ -1,10 +1,11 @@
 'use client';
 
+import SeoFields, { type SeoFieldValues } from './SeoFields';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { off } from 'process';
 
-interface ResultFormData {
+interface ResultFormData extends SeoFieldValues {
   title: string;
   organization: string;
   resultDate: string;
@@ -217,6 +218,8 @@ export default function ResultForm({ initialData, onSubmit, onCancel }: ResultFo
               <option value="published">Published</option>
             </select>
           </div>
+
+          <SeoFields section="results" doc={formData} isNew={!initialData?.title} onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))} />
 
           <div className="flex gap-4">
             <Button type="submit" className="flex-1">

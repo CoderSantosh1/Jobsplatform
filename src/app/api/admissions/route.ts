@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { notifyPostChanged } from "@/lib/indexnow";
 import { connectToDatabase as connectDB } from '@/lib/db';
 import Admission from '@/lib/models/Admission'; // Assuming Admission model exists
 import { requireAdmin } from '@/lib/admin-guard';
@@ -32,6 +33,7 @@ export async function POST(request: Request) {
       status: body.status || 'published', // Default status to published if not provided
       createdAt: new Date(),
     });
+    notifyPostChanged("admissions", admission); // IndexNow (Bing); runs after the response, never fails the save
     console.log('Created admission:', admission);
    
     return NextResponse.json({ success: true, data: admission }, { status: 201 });

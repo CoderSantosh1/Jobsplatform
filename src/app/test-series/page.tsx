@@ -9,6 +9,8 @@ import { SITE_URL, pageMetadata } from "@/lib/seo";
 
 export const revalidate = 600;
 
+const TOP_EXAMS_PER_CATEGORY = 5;
+
 export const metadata = pageMetadata({
   title: "All Test Series 2026 – Free Mock Tests by Exam",
   description:
@@ -47,7 +49,7 @@ export default async function TestSeriesIndexPage() {
         <p className="mt-2 text-amber-900 max-w-4xl">
           Sarkari Results Now has {totalTests} free mock tests across {totalExams} exams in {groups.length} test series.
           Each test has a timer, follows the exam pattern and shows your score with the correct answers when you submit.
-          Pick a test series below to see every test for that exam, or see the{" "}
+          Each category lists its most-practised exams; open a category for its full A–Z exam list, or see the{" "}
           <Link href="/quizzes" className="text-blue-700 underline">
             newest mock tests
           </Link>
@@ -80,17 +82,28 @@ export default async function TestSeriesIndexPage() {
                   </Link>{" "}
                   <span className="text-sm font-normal text-gray-500">({g.count} tests)</span>
                 </h2>
+                {/* The 5 exams with the most tests; the full A–Z list is on the category page, so this page stays
+                    small instead of linking every exam page. */}
                 {g.subcategories.length > 1 && (
-                  <ul className="mt-2 space-y-1 text-sm">
-                    {g.subcategories.map((s) => (
-                      <li key={s.slug} className="flex justify-between gap-2">
-                        <Link href={`/test-series/${g.slug}/${s.slug}`} className="text-blue-700 hover:underline">
-                          {s.name} Mock Test
+                  <>
+                    <ul className="mt-2 space-y-1 text-sm">
+                      {g.subcategories.slice(0, TOP_EXAMS_PER_CATEGORY).map((s) => (
+                        <li key={s.slug} className="flex justify-between gap-2">
+                          <Link href={`/test-series/${g.slug}/${s.slug}`} className="text-blue-700 hover:underline">
+                            {s.name} Mock Test
+                          </Link>
+                          <span className="text-gray-500">{s.count}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {g.subcategories.length > TOP_EXAMS_PER_CATEGORY && (
+                      <p className="mt-2 text-sm">
+                        <Link href={categoryHref(g)} className="font-semibold text-amber-900 hover:underline">
+                          All {g.subcategories.length} {g.name} exams →
                         </Link>
-                        <span className="text-gray-500">{s.count}</span>
-                      </li>
-                    ))}
-                  </ul>
+                      </p>
+                    )}
+                  </>
                 )}
               </section>
             );

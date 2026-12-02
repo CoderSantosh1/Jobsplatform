@@ -1,11 +1,13 @@
 'use client';
 
+import SeoFields, { type SeoFieldValues } from './SeoFields';
+import { jobPublishChecks } from '@/lib/detail-titles';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 
-interface JobFormData {
+interface JobFormData extends SeoFieldValues {
   title: string;
   organization: string;
   location: string;
@@ -75,6 +77,9 @@ export default function JobForm({ initialData, onSubmit, onCancel }: JobFormProp
     syllabus: initialData?.syllabus || '',
     // <input type="date"> needs YYYY-MM-DD; stored values come back as ISO timestamps.
     lastVerifiedAt: initialData?.lastVerifiedAt ? String(initialData.lastVerifiedAt).slice(0, 10) : '',
+    seoTitle: initialData?.seoTitle || '',
+    metaDescription: initialData?.metaDescription || '',
+    examKey: initialData?.examKey || '',
   });
 
   const [errors, setErrors] = useState<Partial<JobFormData>>({});
@@ -397,6 +402,29 @@ export default function JobForm({ initialData, onSubmit, onCancel }: JobFormProp
             </div>
           </div>
         </div>
+
+        <SeoFields section="jobs" doc={formData} isNew={!initialData?.title} onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))} />
+
+        {(() => {
+          // Warnings only: the job can still be saved and published with items missing.
+          const checks = jobPublishChecks(formData);
+          const missing = checks.filter((c) => !c.ok).length;
+          return (
+            <div className={`rounded border p-3 ${missing ? 'border-amber-300 bg-amber-50' : 'border-green-300 bg-green-50'}`} aria-live="polite">
+              <p className="text-sm font-semibold text-gray-800">
+                SEO checklist {missing ? `– ${missing} item${missing > 1 ? 's' : ''} missing (you can still publish)` : '– all done'}
+              </p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {checks.map((c) => (
+                  <li key={c.key} className={c.ok ? 'text-green-800' : 'text-amber-900'}>
+                    <span aria-hidden="true">{c.ok ? '✓' : '⚠'}</span> {c.label}
+                    <span className="sr-only">{c.ok ? ' (done)' : ' (missing)'}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })()}
 
         <div className="flex justify-end space-x-2 pt-4">
           <Button type="button" variant="outline" onClick={onCancel}>

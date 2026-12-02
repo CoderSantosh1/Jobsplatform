@@ -6,7 +6,7 @@ import Quiz from "@/lib/models/Quiz";
 import { getCanonicalCopy, getDetail, isPublicDoc, type Doc } from "@/lib/content";
 import { detailPath, idFromParam, quizPath, type Section } from "@/lib/slug";
 import { pageMetadata } from "@/lib/seo";
-import { detailText } from "@/lib/detail-titles";
+import { detailText, postMetaDescription, postSeoTitle } from "@/lib/detail-titles";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type AnyDoc = Record<string, any>;
@@ -80,11 +80,13 @@ export async function detailMetadata(section: DetailSection, param: string): Pro
     // Single quizzes are thin, near-identical pages: keep them out of the index; /test-series pages rank instead.
     return pageMetadata({ ...detailText(section, doc), path: quizPath(doc as { _id: string; title: string }), noIndex: true });
   }
+  // <title> and og:title: the admin's seoTitle if set, else a smart short title (the H1 keeps the full title).
+  const text = { title: postSeoTitle(section, doc), description: postMetaDescription(section, doc), exactTitle: true };
   // Drafts stay viewable by link (e.g. to preview them) but are kept out of search results.
   if (!isPublicDoc(section, doc)) {
-    return pageMetadata({ ...detailText(section, doc), path: detailPath(section, doc as Doc), noIndex: true });
+    return pageMetadata({ ...text, path: detailPath(section, doc as Doc), noIndex: true });
   }
   // A post entered twice points its canonical at the oldest copy, so Google sees one page, not two duplicates.
   const canonical = await getCanonicalCopy(section, doc as Doc);
-  return pageMetadata({ ...detailText(section, doc), path: detailPath(section, canonical) });
+  return pageMetadata({ ...text, path: detailPath(section, canonical) });
 }

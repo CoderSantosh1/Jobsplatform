@@ -9,13 +9,15 @@ import { QuizGrid } from "@/components/quiz/QuizCard";
 import { QuizUserBar } from "@/components/quiz/QuizClientBits";
 import ExamUpdates from "@/components/quiz/ExamUpdates";
 import { findCategory, findSeriesQuizzes, sampleQuestions } from "@/lib/quizzes";
-import { searchPosts } from "@/lib/content";
+import { searchPosts, type RelatedLink } from "@/lib/content";
+import { getExamUpdatesForSeries } from "@/lib/exam-cluster";
+import type { Section } from "@/lib/slug";
 import { EXAMS } from "@/lib/exams";
 import { getExamPrep } from "@/lib/exam-prep";
 import { faqJsonLd } from "@/lib/faq";
 import { SITE_URL, clip, formatDate, pageMetadata } from "@/lib/seo";
 import { quizPath } from "@/lib/slug";
-import { isTestSeriesExcludedFromSitemap, isTestSeriesNoindex } from "@/lib/test-series-seo";
+import { CONSOLIDATED_TEST_SERIES_SOURCES, isTestSeriesNoindex } from "@/lib/test-series-seo";
 import {
   num,
   rangeText,
@@ -50,7 +52,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: seriesTitle(s.name, stats.tests || s.count),
     description: seriesDescription(s.name, c.name, stats),
     path,
-    noIndex: isTestSeriesNoindex(path),
+    // Weak or near-duplicate exam pages stay live (200) but are "noindex, follow" (isTestSeriesIndexable).
+    noIndex: isTestSeriesNoindex(path, { onlyExamInCategory: c.subcategories.length === 1 }),
   });
 }
 
@@ -62,10 +65,19 @@ export default async function SubcategoryPage({ params }: Props) {
   const path = `/test-series/${c.slug}/${s.slug}`;
 
   const quizzes = await findSeriesQuizzes(c.name, s.name);
-  const [samples, posts] = await Promise.all([
+  const [samples, titleMatches, keyed] = await Promise.all([
     quizzes[0] ? sampleQuestions(quizzes[0]._id, 4) : Promise.resolve([]),
     searchPosts(s.name, 4),
+    getExamUpdatesForSeries(s.slug),
   ]);
+  // Posts tagged with this exam's key in the admin come first, then posts whose title mentions the exam.
+  const posts = Object.fromEntries(
+    (Object.keys(titleMatches) as Section[]).map((sec) => {
+      const tagged = keyed.filter((p) => p.section === sec);
+      const seen = new Set(tagged.map((p) => p.href));
+      return [sec, [...tagged, ...titleMatches[sec].filter((p) => !seen.has(p.href))].slice(0, 6)];
+    }),
+  ) as Record<Section, RelatedLink[]>;
 
   const stats = seriesStats(quizzes);
   const latestLabel = stats.latest ? formatDate(stats.latest) : undefined;
@@ -79,9 +91,10 @@ export default async function SubcategoryPage({ params }: Props) {
   const faqs = seriesFaqs({ name: s.name, stats, latestLabel, prep, postTitles });
   const faqData = faqJsonLd(faqs);
 
-  // Other exams in this category, so readers (and crawlers) reach them from here. Hidden or merged pages are skipped.
+  // Other exams in this category, so readers reach them from here. Merged (redirected) pages are skipped;
+  // noindex pages stay linked because they still work for users.
   const others = c.subcategories
-    .filter((x) => x.slug !== s.slug && x.count > 0 && !isTestSeriesExcludedFromSitemap(`/test-series/${c.slug}/${x.slug}`))
+    .filter((x) => x.slug !== s.slug && x.count > 0 && !CONSOLIDATED_TEST_SERIES_SOURCES.has(`/test-series/${c.slug}/${x.slug}`))
     .slice(0, 12);
 
   const glance: [string, string][] = [
@@ -212,7 +225,7 @@ export default async function SubcategoryPage({ params }: Props) {
           </section>
         )}
 
-        <ExamUpdates name={s.name} posts={posts} />
+        <ExamUpdates name={s.name} posts={posts} heading={`Latest updates for the ${s.name} exam`} />
 
         {faqs.length > 0 && (
           <section className="mt-8 bg-white rounded-xl border border-amber-200 p-4">

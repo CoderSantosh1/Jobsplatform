@@ -7,7 +7,10 @@ import AdmitCardForm from './AdmitCardForm';
 import AdmitCard from '@/lib/models/AdmitCard';
 import { adminFetch } from '@/lib/admin-fetch';
 
-interface AdmitCard  {
+interface AdmitCard {
+  seoTitle?: string;
+  metaDescription?: string;
+  examKey?: string;
   _id: string;
   title: string;
   organization: string;

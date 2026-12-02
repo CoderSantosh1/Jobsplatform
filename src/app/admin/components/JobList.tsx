@@ -11,6 +11,9 @@ import JobForm from './JobForm';
 import { adminFetch } from '@/lib/admin-fetch';
 
 interface Job {
+  seoTitle?: string;
+  metaDescription?: string;
+  examKey?: string;
   _id: string;
   title: string;
   organization: string;

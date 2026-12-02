@@ -31,6 +31,11 @@ const answerKeySchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  // Optional SEO overrides. Empty = automatic title/description (detail-titles.ts).
+  seoTitle: { type: String, required: false, trim: true, maxlength: [60, 'SEO title must be at most 60 characters'] },
+  metaDescription: { type: String, required: false, trim: true, maxlength: [160, 'Meta description must be at most 160 characters'] },
+  // Groups posts about one exam (notification, admit card, answer key, result, mock test), e.g. "ssc-chsl-2026".
+  examKey: { type: String, required: false, trim: true, lowercase: true, index: true, match: [/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Exam key must be a lowercase slug such as ssc-chsl-2026'] },
 });
 
 const AnswerKey = mongoose.models.AnswerKey || mongoose.model('AnswerKey', answerKeySchema);

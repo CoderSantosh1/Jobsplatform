@@ -141,27 +141,31 @@ async function testSeriesEntries(): Promise<UrlEntry[]> {
       subLastmod.set(`/test-series/${cSlug}/${sSlug}`, r.last);
     }
   }
-  // Category pages first. A single-exam category redirects to its exam page, so that exam page is listed instead.
-  const entries = [...categories].map(([slug, last]) =>
-    subCounts.get(slug) === 1 ? singleExam.get(slug)! : { loc: `${SITE_URL}/test-series/${slug}`, lastmod: last },
-  );
-  // Then every per-exam page. Each one now has its own title, intro, numbers and FAQ built from that exam's tests
-  // (test-series-content.ts), so they are no longer near-identical. Noindex and merged pages are dropped below.
+  // Category hubs first; they are always indexable. A single-exam category redirects to its exam page, so that exam
+  // page is listed instead when it passes isTestSeriesIndexable (it inherits the hub's "Keep" verdict).
+  const entries: UrlEntry[] = [];
+  for (const [slug, last] of categories) {
+    if (subCounts.get(slug) === 1) {
+      const only = singleExam.get(slug)!;
+      if (!isTestSeriesExcludedFromSitemap(only.loc.slice(SITE_URL.length), { onlyExamInCategory: true })) entries.push(only);
+    } else {
+      entries.push({ loc: `${SITE_URL}/test-series/${slug}`, lastmod: last });
+    }
+  }
+  // Then the per-exam pages that pass isTestSeriesIndexable (enough unique questions and related posts). Weak,
+  // near-duplicate and merged pages stay live for users but are noindex and left out here.
   for (const group of groups.values()) {
+    if (group.subcategories.length === 1) continue;
     for (const sub of group.subcategories) {
       if (sub.count <= 0) continue;
       const path = `/test-series/${group.slug}/${sub.slug}`;
+      if (isTestSeriesExcludedFromSitemap(path)) continue;
       entries.push({ loc: `${SITE_URL}${path}`, lastmod: subLastmod.get(path) });
     }
   }
   // Two Hindi-only names can both slug to "all"; keep one URL each.
-  // Exclude noindex and permanently consolidated/redirected test-series paths.
   const seen = new Set<string>();
-  return entries.filter((e) => {
-    const path = e.loc.startsWith(SITE_URL) ? e.loc.slice(SITE_URL.length) : e.loc;
-    if (isTestSeriesExcludedFromSitemap(path)) return false;
-    return !seen.has(e.loc) && seen.add(e.loc);
-  });
+  return entries.filter((e) => !seen.has(e.loc) && seen.add(e.loc));
 }
 
 export async function getSitemapEntries(name: SitemapName): Promise<UrlEntry[]> {

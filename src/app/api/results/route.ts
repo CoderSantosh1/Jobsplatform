@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { notifyPostChanged } from "@/lib/indexnow";
 import { connectToDatabase } from "@/lib/db";
 import Result from "@/lib/models/Result";
 import { requireAdmin } from '@/lib/admin-guard';
@@ -51,7 +52,11 @@ export async function POST(request: Request) {
       officalwebsites: websites,
       downloadnotificationresultlis: notifications,
       status: body.status || "draft",
+      seoTitle: body.seoTitle || undefined,
+      metaDescription: body.metaDescription || undefined,
+      examKey: body.examKey || undefined,
     });
+    notifyPostChanged("results", newResult); // IndexNow (Bing); runs after the response, never fails the save
 
     // Ensure all fields are included in the response
     const processedResult = {

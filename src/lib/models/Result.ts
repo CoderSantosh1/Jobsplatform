@@ -121,6 +121,11 @@ const ResultSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+  // Optional SEO overrides. Empty = automatic title/description (detail-titles.ts).
+  seoTitle: { type: String, required: false, trim: true, maxlength: [60, 'SEO title must be at most 60 characters'] },
+  metaDescription: { type: String, required: false, trim: true, maxlength: [160, 'Meta description must be at most 160 characters'] },
+  // Groups posts about one exam (notification, admit card, answer key, result, mock test), e.g. "ssc-chsl-2026".
+  examKey: { type: String, required: false, trim: true, lowercase: true, index: true, match: [/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Exam key must be a lowercase slug such as ssc-chsl-2026'] },
 });
 
 const existingResultModel = mongoose.models.Result as mongoose.Model<any> | undefined;
@@ -130,6 +135,9 @@ if (existingResultModel) {
     downloadLink1: ResultSchema.obj.downloadLink1,
     downloadLink2: ResultSchema.obj.downloadLink2,
     downloadLink3: ResultSchema.obj.downloadLink3,
+    seoTitle: ResultSchema.obj.seoTitle,
+    metaDescription: ResultSchema.obj.metaDescription,
+    examKey: ResultSchema.obj.examKey,
   });
 }
 

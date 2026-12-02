@@ -100,15 +100,19 @@ export function pageMetadata({
   description,
   path,
   noIndex = false,
+  exactTitle = false,
 }: {
   title: string;
   description: string;
   path: string;
   noIndex?: boolean;
+  /** Use `title` as-is for <title>, og:title and twitter:title (already fitted, e.g. a post's SEO title). */
+  exactTitle?: boolean;
 }): Metadata {
   const desc = clip(description, 160);
+  const metaTitle = exactTitle ? title : fitTitle(title);
   return {
-    title: { absolute: fitTitle(title) },
+    title: { absolute: metaTitle },
     description: desc,
     alternates: { canonical: path },
     openGraph: {

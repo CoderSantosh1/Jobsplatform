@@ -14,7 +14,7 @@ import { withoutRedirectedPosts } from "@/lib/live-redirects";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Doc = Record<string, any> & { _id: string; title: string };
 
-const MODELS: Record<Section, Model<any>> = {
+export const MODELS: Record<Section, Model<any>> = {
   jobs: Job,
   results: Result,
   "admit-cards": AdmitCard,

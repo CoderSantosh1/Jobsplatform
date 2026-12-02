@@ -1,10 +1,11 @@
 'use client';
 
+import SeoFields, { type SeoFieldValues } from './SeoFields';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 
 // Define the structure for form data
-export interface AdmissionFormData {
+export interface AdmissionFormData extends SeoFieldValues {
   title: string;
   organization: string;
   applicationDeadline: string; // Expected format: YYYY-MM-DD
@@ -191,6 +192,8 @@ export default function AdmissionForm({
           <option value="archived">Archived</option>
         </select>
       </div>
+
+      <SeoFields section="admissions" doc={formData} isNew={!initialData?.title} onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))} />
 
       <div className="flex items-center gap-4 pt-2">
         <Button type="submit" className="flex-grow" disabled={isSubmitting}>

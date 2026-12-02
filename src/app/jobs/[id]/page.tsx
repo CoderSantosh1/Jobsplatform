@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import ExamClusterLinks from "@/components/seo/ExamClusterLinks";
+import { getExamCluster } from "@/lib/exam-cluster";
 import { notFound, permanentRedirect } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -11,7 +13,8 @@ import { postRedirectTarget } from "@/lib/live-redirects";
 import { getTestLinks } from "@/lib/quizzes";
 import { detailMetadata } from "@/lib/seo-server";
 import { detailSegment } from "@/lib/slug";
-import { SITE_NAME, SITE_URL, clip, displayDate, formatDate, isBlank, isPastDeadline, parseDate } from "@/lib/seo";
+import { SITE_URL, clip, displayDate, formatDate, isBlank, isPastDeadline, parseDate } from "@/lib/seo";
+import { jobPostingJsonLd } from "@/lib/structured-data";
 
 // Pages are built on first request and refreshed every 5 minutes.
 export const revalidate = 300;
@@ -56,11 +59,15 @@ export default async function JobDetailPage({ params }: Props) {
   const segment = detailSegment(job);
   if (decodeURIComponent(id) !== segment) permanentRedirect(`/jobs/${segment}`);
 
-  const [related, latest, testLinks] = await Promise.all([
+  const [relatedAll, latest, testLinks, cluster] = await Promise.all([
     getRelated("jobs", job),
     getLatest("jobs", job._id),
     getTestLinks(job.title),
+    getExamCluster(job),
   ]);
+  // Posts already listed under "More on <exam>" are not repeated under Related Updates.
+  const clusterHrefs = new Set(cluster?.posts.map((p) => p.href));
+  const related = relatedAll.filter((r) => !clusterHrefs.has(r.href));
 
   const lastDate = displayDate(job.lastDateApplyOnline) || displayDate(job.applicationDeadline);
   const deadline = parseDate(job.lastDateApplyOnline) ?? parseDate(job.applicationDeadline);
@@ -89,31 +96,12 @@ export default async function JobDetailPage({ params }: Props) {
     !isBlank(job.qualification) && { q: "What qualification is required?", a: String(job.qualification) },
     (feeGeneral || feeReserved) && {
       q: "What is the application fee?",
-      a: [feeGeneral && `General / OBC / EWS: ${feeGeneral}`, feeReserved && `SC / ST / Female: ${feeReserved}`].filter(Boolean).join("; ") + ".",
+      a: [feeGeneral && `General / OBC / EWS: ${feeGeneral}`, feeReserved && `SC / ST: ${feeReserved}`].filter(Boolean).join("; ") + ".",
     },
   ].filter(Boolean) as { q: string; a: string }[];
 
-  const datePosted = new Date(job.createdAt ?? Date.now());
-  const validThrough = deadline;
-  const jobPosting = {
-    "@context": "https://schema.org",
-    "@type": "JobPosting",
-    title: job.title,
-    description: (job.description || job.title).replace(/\n/g, "<br>"),
-    datePosted: datePosted.toISOString(),
-    ...(validThrough && { validThrough: validThrough.toISOString() }),
-    employmentType: "FULL_TIME",
-    hiringOrganization: { "@type": "Organization", name: job.organization, ...(job.applyJob && { sameAs: job.applyJob }) },
-    jobLocation: {
-      "@type": "Place",
-      address: { "@type": "PostalAddress", addressLocality: job.location || "India", addressCountry: "IN" },
-    },
-    ...(!isBlank(job.totalVacancy) && { totalJobOpenings: Number(job.totalVacancy) || undefined }),
-    ...(!isBlank(job.qualification) && { educationRequirements: job.qualification }),
-    directApply: false,
-    identifier: { "@type": "PropertyValue", name: SITE_NAME, value: job._id },
-    url: `${SITE_URL}/jobs/${segment}`,
-  };
+  // Never output an expired job as JobPosting (checked where it is rendered).
+  const jobPosting = jobPostingJsonLd(job, `${SITE_URL}/jobs/${segment}`);
 
   const linkRow = "flex justify-between gap-4 px-4 py-3 border-b last:border-b-0";
 
@@ -134,7 +122,8 @@ export default async function JobDetailPage({ params }: Props) {
             )}
             {verifiedOn && (
               <span className="rounded border border-green-600 px-2 py-0.5 text-green-800">
-                Last verified with official notification: <time dateTime={new Date(job.lastVerifiedAt).toISOString()}>{verifiedOn}</time>
+                Details verified with the official notification on{" "}
+                <time dateTime={new Date(job.lastVerifiedAt).toISOString()}>{verifiedOn}</time>
               </span>
             )}
             {officialSite && (
@@ -175,7 +164,7 @@ export default async function JobDetailPage({ params }: Props) {
                 <h2 className="font-bold text-red-900 mb-2">Application Fee</h2>
                 <ul className="space-y-1 text-sm">
                   <Row label="General / OBC / EWS" value={feeGeneral} />
-                  <Row label="SC / ST / Female" value={feeReserved} />
+                  <Row label="SC / ST" value={feeReserved} />
                   <Row label="Payment Mode" value={job.paymentMethod} />
                 </ul>
               </section>
@@ -248,6 +237,14 @@ export default async function JobDetailPage({ params }: Props) {
           {(job.applyJob || notificationLink || officialSite) && (
             <section className="mt-5 border border-gray-300 rounded">
               <h2 className="text-center text-xl font-bold text-green-700 py-3 border-b">Important Links</h2>
+              {notificationLink && (
+                <div className={linkRow}>
+                  <span className="font-semibold text-fuchsia-700">Official Notification PDF</span>
+                  <a href={notificationLink} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 font-semibold hover:underline">
+                    Download official notification
+                  </a>
+                </div>
+              )}
               {job.applyJob && (
                 <div className={linkRow}>
                   <span className="font-semibold text-fuchsia-700">Apply Online</span>
@@ -256,17 +253,9 @@ export default async function JobDetailPage({ params }: Props) {
                   </a>
                 </div>
               )}
-              {notificationLink && (
-                <div className={linkRow}>
-                  <span className="font-semibold text-fuchsia-700">Official Notification (PDF)</span>
-                  <a href={notificationLink} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 font-semibold hover:underline">
-                    Download notification
-                  </a>
-                </div>
-              )}
               {officialSite && (
                 <div className={linkRow}>
-                  <span className="font-semibold text-fuchsia-700">{notificationLink ? "Official Website" : "Official Notification / Website"}</span>
+                  <span className="font-semibold text-fuchsia-700">Official Website</span>
                   <a href={officialSite} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 font-semibold hover:underline">
                     {job.organization} official website
                   </a>
@@ -290,6 +279,7 @@ export default async function JobDetailPage({ params }: Props) {
             </section>
           )}
 
+          <ExamClusterLinks cluster={cluster} />
           <PostFooter
             updatedAt={job.updatedAt ?? job.createdAt}
             officialUrl={officialSite}

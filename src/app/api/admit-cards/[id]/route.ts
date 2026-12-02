@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { notifyPostChanged } from "@/lib/indexnow";
 import { idFromParam } from '@/lib/slug';
 import { connectToDatabase as connectDB } from '@/lib/db';
 import AdmitCard from '@/lib/models/AdmitCard';
@@ -100,6 +101,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     }
 
     const updatedAdmitCard = await AdmitCard.findByIdAndUpdate(admitCardId, body, { new: true });
+    notifyPostChanged("admit-cards", updatedAdmitCard); // IndexNow (Bing); runs after the response, never fails the save
 
     if (!updatedAdmitCard) {
       return NextResponse.json(

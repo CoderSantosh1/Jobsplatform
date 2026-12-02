@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { notifyPostChanged } from "@/lib/indexnow";
 import { connectToDatabase } from '@/lib/db';
 import Job from '@/lib/models/Job';
 import mongoose from 'mongoose';
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
     });
 
     await job.save();
+    notifyPostChanged("jobs", job); // IndexNow (Bing); runs after the response, never fails the save
 
     return NextResponse.json(
       { success: true, data: job },
