@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "sarkariresultsnow",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Self-reference binding; the service name must match "name" above.
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "sarkariresultsnow"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      // ISR page cache (namespace "sarkariresultsnow-isr").
+      "binding": "NEXT_INC_CACHE_KV",
+      "id": "e3993e74d5434372b5a227ab35f6652f"
+    },
+    {
+      // Tags for revalidatePath()/revalidateTag() (namespace "sarkariresultsnow-tags").
+      "binding": "NEXT_TAG_CACHE_KV",
+      "id": "0a67791f3ea8494ca38bae2889d1579f"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

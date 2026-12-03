@@ -1,5 +1,7 @@
 // IndexNow (Bing, Yandex, Seznam…): tell search engines a post URL changed, right after it is published or updated.
-// The key comes from INDEXNOW_KEY and is served at /<key>.txt (next.config.js rewrite → /api/indexnow-key).
+// The key comes from INDEXNOW_KEY, or DEFAULT_INDEXNOW_KEY when that is not set. An IndexNow key is public by design:
+// the default one is served by the static file public/<key>.txt; a different INDEXNOW_KEY is served at /<key>.txt
+// through the next.config.js rewrite → /api/indexnow-key.
 // Submissions run after the response with `after()`, never throw, and never block or fail the admin's save.
 import { after } from "next/server";
 import { isPublicDoc } from "@/lib/content";
@@ -8,9 +10,12 @@ import { detailPath, type Section } from "@/lib/slug";
 
 export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 
+/** Must match the file name and content of public/<key>.txt. */
+const DEFAULT_INDEXNOW_KEY = "9997efaa901845575abd174e0e0af13c";
+
 /** The configured key, if it is a valid IndexNow key (8–128 letters, digits or dashes). */
 export function indexNowKey(): string | null {
-  const key = process.env.INDEXNOW_KEY?.trim();
+  const key = process.env.INDEXNOW_KEY?.trim() || DEFAULT_INDEXNOW_KEY;
   return key && /^[a-zA-Z0-9-]{8,128}$/.test(key) ? key : null;
 }
 

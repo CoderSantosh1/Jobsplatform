@@ -44,3 +44,6 @@ next-env.d.ts
 # OpenNext build output (may contain values loaded from local .env files)
 .open-next/
 .dev.vars*
+
+# Cloudflare (wrangler) local state
+.wrangler/
