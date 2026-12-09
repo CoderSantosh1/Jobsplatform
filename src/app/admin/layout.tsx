@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import AdminLayoutClient from "./AdminLayoutClient";
 import { HIDE_ADS_CSS } from "@/lib/ads";
+import "./admin-dark.css";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard - Job Management & Content Administration | Sarkari Results Now",

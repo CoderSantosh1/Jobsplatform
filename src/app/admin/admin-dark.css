@@ -1,0 +1,309 @@
+/*
+ * Dark theme for the whole admin panel (shadcn "neutral" dark palette).
+ * The shell, dashboard and _components/ui.tsx use neutral-* classes directly. Older admin pages and forms
+ * still use light utility classes (bg-white, text-slate-700, border-gray-200, bg-indigo-50 …); this file
+ * remaps those inside `.admin-dark` only, so nothing on the public site changes.
+ * Every rule is prefixed with `.admin-dark`, which makes it more specific than the utility it replaces.
+ */
+
+.admin-dark {
+  color-scheme: dark;
+  --border-color: #262626;
+  --ring-color: #525252;
+  /* shadcn tokens used by components/ui (button, input, card …) */
+  --background: 0 0% 3.9%;
+  --foreground: 0 0% 98%;
+}
+
+/* ---------- surfaces ---------- */
+.admin-dark .bg-white,
+.admin-dark .bg-white\/90,
+.admin-dark .bg-card,
+.admin-dark .bg-background,
+.admin-dark .bg-popover {
+  background-color: #171717;
+}
+.admin-dark .bg-slate-50,
+.admin-dark .bg-gray-50,
+.admin-dark .bg-slate-50\/60,
+.admin-dark .bg-neutral-50 {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+.admin-dark .bg-slate-100,
+.admin-dark .bg-gray-100,
+.admin-dark .bg-slate-200,
+.admin-dark .bg-gray-200,
+.admin-dark .bg-muted,
+.admin-dark .bg-secondary {
+  background-color: #262626;
+}
+.admin-dark .bg-gray-300,
+.admin-dark .bg-slate-300 {
+  background-color: #404040;
+}
+
+/* ---------- text ---------- */
+.admin-dark .text-slate-900,
+.admin-dark .text-gray-900,
+.admin-dark .text-slate-800,
+.admin-dark .text-gray-800,
+.admin-dark .text-black,
+.admin-dark .text-foreground,
+.admin-dark .text-card-foreground {
+  color: #fafafa;
+}
+.admin-dark .text-slate-700,
+.admin-dark .text-gray-700 {
+  color: #e5e5e5;
+}
+.admin-dark .text-slate-600,
+.admin-dark .text-gray-600 {
+  color: #d4d4d4;
+}
+.admin-dark .text-slate-500,
+.admin-dark .text-gray-500,
+.admin-dark .text-muted-foreground {
+  color: #a3a3a3;
+}
+.admin-dark .text-slate-400,
+.admin-dark .text-gray-400 {
+  color: #8a8a8a;
+}
+.admin-dark .text-slate-300,
+.admin-dark .text-gray-300 {
+  color: #6b6b6b;
+}
+
+/* ---------- borders ---------- */
+.admin-dark .border-slate-50,
+.admin-dark .border-slate-100,
+.admin-dark .border-slate-200,
+.admin-dark .border-gray-100,
+.admin-dark .border-gray-200,
+.admin-dark .border-input,
+.admin-dark .border-border,
+.admin-dark .divide-slate-100 > * + *,
+.admin-dark .divide-gray-100 > * + *,
+.admin-dark .divide-gray-200 > * + * {
+  border-color: #262626;
+}
+.admin-dark .border-slate-300,
+.admin-dark .border-gray-300 {
+  border-color: #404040;
+}
+
+/* ---------- hover states ---------- */
+.admin-dark .hover\:bg-slate-50:hover,
+.admin-dark .hover\:bg-gray-50:hover,
+.admin-dark .hover\:bg-slate-50\/60:hover,
+.admin-dark .hover\:bg-slate-100:hover,
+.admin-dark .hover\:bg-gray-100:hover,
+.admin-dark .hover\:bg-gray-200:hover,
+.admin-dark .hover\:bg-accent:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.admin-dark .hover\:text-slate-900:hover,
+.admin-dark .hover\:text-slate-800:hover,
+.admin-dark .hover\:text-gray-900:hover,
+.admin-dark .hover\:text-slate-600:hover {
+  color: #fafafa;
+}
+
+/* ---------- tinted (accent) backgrounds: light pastel → translucent colour ---------- */
+.admin-dark .bg-indigo-50,
+.admin-dark .bg-indigo-50\/30,
+.admin-dark .bg-indigo-100 { background-color: rgba(99, 102, 241, 0.14); }
+.admin-dark .bg-blue-50,
+.admin-dark .bg-blue-50\/40,
+.admin-dark .bg-blue-100 { background-color: rgba(59, 130, 246, 0.14); }
+.admin-dark .bg-amber-50,
+.admin-dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.14); }
+.admin-dark .bg-yellow-50,
+.admin-dark .bg-yellow-100 { background-color: rgba(234, 179, 8, 0.14); }
+.admin-dark .bg-orange-50,
+.admin-dark .bg-orange-100 { background-color: rgba(249, 115, 22, 0.14); }
+.admin-dark .bg-rose-50,
+.admin-dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.14); }
+.admin-dark .bg-red-50,
+.admin-dark .bg-red-100 { background-color: rgba(239, 68, 68, 0.14); }
+.admin-dark .bg-emerald-50,
+.admin-dark .bg-emerald-50\/40,
+.admin-dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.14); }
+.admin-dark .bg-green-50,
+.admin-dark .bg-green-100 { background-color: rgba(34, 197, 94, 0.14); }
+.admin-dark .bg-violet-50,
+.admin-dark .bg-violet-100,
+.admin-dark .bg-purple-50,
+.admin-dark .bg-purple-100 { background-color: rgba(139, 92, 246, 0.14); }
+.admin-dark .bg-sky-50,
+.admin-dark .bg-cyan-50,
+.admin-dark .bg-teal-50 { background-color: rgba(14, 165, 233, 0.14); }
+
+.admin-dark .hover\:bg-indigo-50:hover,
+.admin-dark .hover\:bg-indigo-50\/40:hover,
+.admin-dark .hover\:bg-indigo-50\/50:hover,
+.admin-dark .hover\:bg-indigo-100:hover { background-color: rgba(99, 102, 241, 0.2); }
+.admin-dark .hover\:bg-rose-50:hover,
+.admin-dark .hover\:bg-rose-100:hover,
+.admin-dark .hover\:bg-red-50:hover { background-color: rgba(244, 63, 94, 0.18); }
+.admin-dark .hover\:bg-emerald-50:hover { background-color: rgba(16, 185, 129, 0.18); }
+
+/* ---------- accent text: dark shades → light shades that read on black ---------- */
+.admin-dark .text-indigo-600,
+.admin-dark .text-indigo-700,
+.admin-dark .text-indigo-900,
+.admin-dark .hover\:text-indigo-600:hover,
+.admin-dark .hover\:text-indigo-700:hover { color: #a5b4fc; }
+.admin-dark .text-blue-600,
+.admin-dark .text-blue-700,
+.admin-dark .text-blue-800,
+.admin-dark .hover\:text-blue-800:hover { color: #93c5fd; }
+.admin-dark .text-amber-600,
+.admin-dark .text-amber-700,
+.admin-dark .text-amber-800,
+.admin-dark .text-amber-900 { color: #fcd34d; }
+.admin-dark .text-yellow-700,
+.admin-dark .text-yellow-800 { color: #fde047; }
+.admin-dark .text-orange-600,
+.admin-dark .text-orange-700,
+.admin-dark .text-orange-800 { color: #fdba74; }
+.admin-dark .text-rose-600,
+.admin-dark .text-rose-700,
+.admin-dark .text-rose-800 { color: #fda4af; }
+.admin-dark .text-red-600,
+.admin-dark .text-red-700,
+.admin-dark .text-red-800,
+.admin-dark .hover\:text-red-600:hover,
+.admin-dark .hover\:text-red-700:hover { color: #fca5a5; }
+.admin-dark .text-emerald-600,
+.admin-dark .text-emerald-700,
+.admin-dark .text-emerald-800 { color: #6ee7b7; }
+.admin-dark .text-green-600,
+.admin-dark .text-green-700,
+.admin-dark .text-green-800 { color: #86efac; }
+.admin-dark .text-violet-600,
+.admin-dark .text-violet-700,
+.admin-dark .text-purple-600,
+.admin-dark .text-purple-700 { color: #c4b5fd; }
+
+/* ---------- accent borders ---------- */
+.admin-dark .border-indigo-100,
+.admin-dark .border-indigo-200,
+.admin-dark .hover\:border-indigo-200:hover,
+.admin-dark .hover\:border-indigo-300:hover { border-color: rgba(99, 102, 241, 0.4); }
+.admin-dark .border-blue-100,
+.admin-dark .border-blue-200 { border-color: rgba(59, 130, 246, 0.35); }
+.admin-dark .border-amber-100,
+.admin-dark .border-amber-200,
+.admin-dark .border-amber-300,
+.admin-dark .border-yellow-200 { border-color: rgba(245, 158, 11, 0.35); }
+.admin-dark .border-orange-100,
+.admin-dark .border-orange-200 { border-color: rgba(249, 115, 22, 0.35); }
+.admin-dark .border-rose-100,
+.admin-dark .border-rose-200,
+.admin-dark .border-red-100,
+.admin-dark .border-red-200 { border-color: rgba(244, 63, 94, 0.35); }
+.admin-dark .border-emerald-100,
+.admin-dark .border-emerald-200,
+.admin-dark .border-emerald-300,
+.admin-dark .border-green-200,
+.admin-dark .border-green-300 { border-color: rgba(16, 185, 129, 0.35); }
+.admin-dark .ring-indigo-100,
+.admin-dark .focus\:ring-indigo-100:focus { --tw-ring-color: rgba(99, 102, 241, 0.3); }
+
+/* ---------- shadcn token buttons (components/ui/button) ---------- */
+.admin-dark .bg-primary {
+  background-color: #fafafa;
+  color: #0a0a0a;
+}
+.admin-dark .hover\:bg-primary\/90:hover {
+  background-color: #e5e5e5;
+}
+.admin-dark .bg-destructive {
+  background-color: #dc2626;
+  color: #fff;
+}
+.admin-dark .text-primary {
+  color: #fafafa;
+}
+
+/* ---------- shadows: soft light shadows look muddy on black ---------- */
+.admin-dark .shadow-sm,
+.admin-dark .shadow {
+  --tw-shadow: 0 0 #0000;
+  box-shadow: none;
+}
+
+/* ---------- native form controls ---------- */
+.admin-dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.admin-search),
+.admin-dark textarea,
+.admin-dark select {
+  background-color: #0f0f0f;
+  color: #fafafa;
+  border-color: #2e2e2e;
+}
+.admin-dark input::placeholder,
+.admin-dark textarea::placeholder {
+  color: #6b6b6b;
+}
+.admin-dark input:not([type="checkbox"]):not([type="radio"]):focus,
+.admin-dark textarea:focus,
+.admin-dark select:focus {
+  border-color: #525252;
+  outline: none;
+  --tw-ring-color: rgba(163, 163, 163, 0.25);
+}
+.admin-dark input:disabled,
+.admin-dark textarea:disabled,
+.admin-dark select:disabled {
+  opacity: 0.6;
+}
+.admin-dark option,
+.admin-dark optgroup {
+  background-color: #171717;
+  color: #fafafa;
+}
+.admin-dark input[type="checkbox"],
+.admin-dark input[type="radio"] {
+  accent-color: #6366f1;
+}
+.admin-dark input[type="file"]::file-selector-button {
+  background-color: #262626;
+  color: #fafafa;
+  border: 1px solid #404040;
+  border-radius: 6px;
+  padding: 4px 10px;
+  margin-right: 10px;
+}
+
+/* ---------- tables, code and misc ---------- */
+.admin-dark table thead {
+  color: #a3a3a3;
+}
+.admin-dark code,
+.admin-dark pre {
+  color: #e5e5e5;
+}
+.admin-dark hr {
+  border-color: #262626;
+}
+.admin-dark a:not([class]) {
+  color: #a5b4fc;
+}
+
+/* Scrollbars */
+.admin-dark ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.admin-dark ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-dark ::-webkit-scrollbar-thumb {
+  background: #2e2e2e;
+  border-radius: 999px;
+  border: 2px solid #0a0a0a;
+}
+.admin-dark ::-webkit-scrollbar-thumb:hover {
+  background: #404040;
+}

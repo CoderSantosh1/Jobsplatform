@@ -1,85 +1,106 @@
-// Small admin-only UI pieces (the public site's components/ui are left untouched).
+// Small admin-only UI pieces, dark shadcn-style (the public site's components/ui are left untouched).
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowUpRight } from "lucide-react";
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
+export function PageHeader({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: string; actions?: React.ReactNode; eyebrow?: string }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+        {eyebrow && <p className="mb-1 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-400">{eyebrow}</p>}
+        <h1 className="text-2xl font-semibold tracking-tight text-white">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-neutral-400">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
 
-export function Card({ title, icon: Icon, actions, children, className = "" }: {
+/** Small uppercase label above a group of cards ("NEEDS YOUR ATTENTION"). */
+export function SectionLabel({ children }: { children: React.ReactNode }) {
+  return <p className="mb-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-400">{children}</p>;
+}
+
+export function Card({ title, subtitle, icon: Icon, actions, children, className = "" }: {
   title?: string;
+  subtitle?: string;
   icon?: LucideIcon;
   actions?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
-    <section className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`}>
+    <section className={`rounded-xl border border-neutral-800 bg-neutral-900/50 ${className}`}>
       {title && (
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-            {Icon && <Icon className="h-4 w-4 text-indigo-600" />}
-            {title}
-          </h2>
+        <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-5">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+              {Icon && <Icon className="h-4 w-4 text-neutral-400" />}
+              {title}
+            </h2>
+            {subtitle && <p className="mt-0.5 text-xs text-neutral-400">{subtitle}</p>}
+          </div>
           {actions}
         </div>
       )}
-      <div className="p-5">{children}</div>
+      <div className="p-5 pt-3">{children}</div>
     </section>
   );
 }
 
 const TONES = {
-  indigo: "bg-indigo-50 text-indigo-600",
-  blue: "bg-blue-50 text-blue-600",
-  amber: "bg-amber-50 text-amber-600",
-  rose: "bg-rose-50 text-rose-600",
-  emerald: "bg-emerald-50 text-emerald-600",
-  violet: "bg-violet-50 text-violet-600",
-  slate: "bg-slate-100 text-slate-600",
+  indigo: "bg-indigo-500/15 text-indigo-300",
+  blue: "bg-blue-500/15 text-blue-300",
+  amber: "bg-amber-500/15 text-amber-300",
+  rose: "bg-rose-500/15 text-rose-300",
+  emerald: "bg-emerald-500/15 text-emerald-300",
+  violet: "bg-violet-500/15 text-violet-300",
+  slate: "bg-neutral-800 text-neutral-300",
 } as const;
 export type Tone = keyof typeof TONES;
 
-export function StatCard({ label, value, hint, icon: Icon, tone = "indigo" }: {
+export function StatCard({ label, value, hint, icon: Icon, tone = "indigo", href }: {
   label: string;
   value: React.ReactNode;
   hint?: string;
   icon: LucideIcon;
   tone?: Tone;
+  href?: string;
 }) {
-  return (
-    <div className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${TONES[tone]}`}>
+  const body = (
+    <>
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${TONES[tone]}`}>
         <Icon className="h-5 w-5" />
       </span>
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        <p className="mt-0.5 text-2xl font-bold tabular-nums text-slate-900">{value}</p>
-        {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+      <div className="min-w-0 flex-1">
+        <p className="text-sm text-neutral-300">{label}</p>
+        <p className="mt-0.5 text-2xl font-semibold tabular-nums text-white">{value}</p>
+        {hint && <p className="mt-0.5 truncate text-xs text-neutral-400">{hint}</p>}
       </div>
-    </div>
+      {href && <ArrowUpRight className="h-4 w-4 shrink-0 text-neutral-500 transition-colors group-hover:text-white" />}
+    </>
+  );
+  const cls = "group flex items-start gap-4 rounded-xl border border-neutral-800 bg-neutral-900/50 p-5";
+  return href ? (
+    <Link href={href} className={`${cls} transition-colors hover:border-neutral-700 hover:bg-neutral-900`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }
 
 export function Badge({ children, tone = "slate" }: { children: React.ReactNode; tone?: Tone }) {
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium capitalize ${TONES[tone]}`}>{children}</span>;
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center">
-      <AlertCircle className="h-8 w-8 text-rose-500" />
-      <p className="text-sm font-medium text-rose-800">{message}</p>
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-8 text-center">
+      <AlertCircle className="h-8 w-8 text-rose-400" />
+      <p className="text-sm font-medium text-rose-200">{message}</p>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-rose-700 shadow-sm hover:bg-rose-100">
+        <button type="button" onClick={onRetry} className="rounded-lg border border-rose-500/40 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-500/20">
           Try again
         </button>
       )}
@@ -88,9 +109,9 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 export function EmptyState({ message }: { message: string }) {
-  return <p className="py-8 text-center text-sm text-slate-500">{message}</p>;
+  return <p className="py-8 text-center text-sm text-neutral-400">{message}</p>;
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-xl bg-slate-100 ${className}`} />;
+  return <div className={`animate-pulse rounded-xl bg-neutral-900 ${className}`} />;
 }
