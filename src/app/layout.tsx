@@ -27,7 +27,13 @@ const SITE_SCHEMA = [
     url: SITE_URL,
     logo: `${SITE_URL}/logo.png`,
     email: "support@sarkariresultsnow.com",
-    sameAs: ["https://www.instagram.com/sarkariresultsnow/", "https://t.me/sarkariresultsnow"],
+    sameAs: [
+      "https://www.instagram.com/sarkariresultsnow/",
+      "https://t.me/sarkariresultsnow",
+      "https://www.youtube.com/channel/UCX3ajPET1U1UDIb10BYomLQ",
+      "https://www.facebook.com/profile.php?id=61592083223874",
+      "https://www.pinterest.com/sarkariresultsnow/",
+    ],
   },
 ];
 
@@ -73,6 +79,8 @@ export default function RootLayout({
           name="google-site-verification"
           content="YRllvaBEISVbmMxHK3hy4i3K6fVmcIqebYsdEh0iT7E"
         />
+        {/* Pinterest website claim (SarkariResultsNow business account) */}
+        <meta name="p:domain_verify" content="cbcee27226264fa4bd30b3c00517b506" />
         <JsonLd data={SITE_SCHEMA} />
       </head>
 
