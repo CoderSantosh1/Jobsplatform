@@ -32,6 +32,7 @@ const SITE_SCHEMA = [
       "https://t.me/sarkariresultsnow",
       "https://www.youtube.com/channel/UCX3ajPET1U1UDIb10BYomLQ",
       "https://www.facebook.com/profile.php?id=61592083223874",
+      "https://www.pinterest.com/sarkariresultsnow/",
     ],
   },
 ];
