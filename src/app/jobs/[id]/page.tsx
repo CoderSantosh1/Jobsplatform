@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import ExamClusterLinks from "@/components/seo/ExamClusterLinks";
 import { getExamCluster } from "@/lib/exam-cluster";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -8,7 +9,7 @@ import Breadcrumbs from "@/components/seo/Breadcrumbs";
 import { faqJsonLd } from "@/lib/faq";
 import JsonLd from "@/components/seo/JsonLd";
 import PostFooter from "@/components/seo/PostFooter";
-import { getDetail, getLatest, getRelated } from "@/lib/content";
+import { getDetail, getLatest, getRelated, type RelatedLink } from "@/lib/content";
 import { postRedirectTarget } from "@/lib/live-redirects";
 import { getTestLinks } from "@/lib/quizzes";
 import { detailMetadata } from "@/lib/seo-server";
@@ -43,6 +44,9 @@ function lines(value?: string | null): string[] {
   return isBlank(value) ? [] : String(value).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 }
 
+const NEXT_STAGE_ORDER = ["results", "answer-keys", "admit-cards"] as const;
+const NEXT_STAGE_LABEL: Record<string, string> = { results: "Result", "answer-keys": "Answer Key", "admit-cards": "Admit Card" };
+
 function withRupee(fee?: string) {
   if (isBlank(fee)) return undefined;
   const text = String(fee).trim();
@@ -72,6 +76,11 @@ export default async function JobDetailPage({ params }: Props) {
   const lastDate = displayDate(job.lastDateApplyOnline) || displayDate(job.applicationDeadline);
   const deadline = parseDate(job.lastDateApplyOnline) ?? parseDate(job.applicationDeadline);
   const expired = isPastDeadline(deadline);
+  // For a closed job: the next stages of the same exam (result first, then answer key, then admit card).
+  // Only posts tagged with the same exam key: a match by title words could point at another year's exam.
+  const nextStages: RelatedLink[] = expired
+    ? NEXT_STAGE_ORDER.flatMap((section) => (cluster?.posts ?? []).filter((p) => p.section === section).slice(0, 1))
+    : [];
   const requirements: string[] = (Array.isArray(job.requirements) ? job.requirements : [job.requirements]).filter(
     (r: unknown) => !isBlank(r),
   );
@@ -142,6 +151,18 @@ export default async function JobDetailPage({ params }: Props) {
               Application closed: the last date ({lastDate}) has passed. This page is kept for reference; check the
               related updates below for the admit card, answer key and result.
             </p>
+          )}
+          {nextStages.length > 0 && (
+            <ul className="mt-2 space-y-1 rounded border border-green-300 bg-green-50 px-3 py-2 text-sm">
+              {nextStages.map((p) => (
+                <li key={p.href}>
+                  <span className="font-semibold text-green-900">{NEXT_STAGE_LABEL[p.section]}:</span>{" "}
+                  <Link href={p.href} className="text-blue-700 hover:underline">
+                    {p.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
 
           {!isBlank(job.description) && <p className="mt-4 text-gray-800 whitespace-pre-line">{job.description}</p>}
