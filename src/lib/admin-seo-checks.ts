@@ -10,9 +10,10 @@ export const DESCRIPTION_MAX = 160;
 export const DESCRIPTION_MIN = 70;
 export const TITLE_MIN = 25;
 
-export type ContentIssue = "no-seo-title" | "title-cut" | "title-short" | "description-short" | "duplicate" | "same-search-title" | "no-organization" | "expired" | "draft";
+export type ContentIssue = "title-broken" | "no-seo-title" | "title-cut" | "title-short" | "description-short" | "duplicate" | "same-search-title" | "no-organization" | "expired" | "draft";
 
 export const ISSUE_LABEL: Record<ContentIssue, string> = {
+  "title-broken": "Search title looks broken",
   "no-seo-title": "No SEO title and title over 60",
   "title-cut": "Title cut to 60 chars",
   "title-short": "Title too short",
@@ -35,6 +36,22 @@ export type ContentSeoRow = {
 };
 
 /**
+ * True when a search title has an open bracket, an empty bracket, a dangling separator ("– ,", "Result –"),
+ * or a post count that repeats the year ("2026 – 2026 Posts"). Such a title needs a manual SEO title.
+ */
+export function searchTitleLooksBroken(title: string): boolean {
+  const t = title.replace(/ \| [A-Z]+$/, "");
+  let depth = 0;
+  for (const ch of t) {
+    if (ch === "(") depth++;
+    else if (ch === ")" && --depth < 0) return true;
+  }
+  if (depth !== 0) return true;
+  if (/\(\s*[–—-]?\s*\)|[–—-]\s*[,)]|[–—-]\s*$|\s[–—-]\s+[–—-]\s/.test(t)) return true;
+  return /\b(20\d{2})\b.*[–—-]\s*\1\s+posts\b/i.test(t);
+}
+
+/**
  * The title and description the public page really renders (same builders as the detail pages),
  * and what is wrong with them. `duplicate` is true when another post has the same title.
  */
@@ -49,6 +66,7 @@ export function contentSeoRow(section: string, doc: AnyDoc, duplicate = false): 
   if (status === "draft") issues.push("draft");
   if (!hasSeoTitle && String(doc.title ?? "").replace(/\s+/g, " ").trim().length > TITLE_MAX) issues.push("no-seo-title");
   if (!hasSeoTitle && text.title.replace(/\s+/g, " ").trim().length > TITLE_MAX) issues.push("title-cut");
+  if (searchTitleLooksBroken(metaTitle)) issues.push("title-broken");
   if (metaTitle.length < TITLE_MIN) issues.push("title-short");
   if (metaDescription.length < DESCRIPTION_MIN) issues.push("description-short");
   if (duplicate) issues.push("duplicate");

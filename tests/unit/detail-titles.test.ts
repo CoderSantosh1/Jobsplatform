@@ -71,3 +71,20 @@ test("jobPublishChecks warns about missing source details", () => {
   });
   assert.ok(full.every((c) => c.ok));
 });
+
+test("smartTitle never leaves an open bracket, a dangling dash or a year as the post count", () => {
+  const { smartTitle } = detail;
+  const cases: [string, string, string][] = [
+    ["jobs", "RBI Grade A Notification 2026 Out (Short Notice — 40 Officer Vacancies)", "RBI Grade A Notification 2026 (Short Notice) – 40 Posts"],
+    ["jobs", "TRAI Advisor (Financial & Economic Analysis) Deputation Recruitment 2026", "TRAI Advisor Deputation Recruitment 2026 | SRN"],
+    ["jobs", "CGSSB Recruitment 2026 – 1,703 Posts (Assistant Grade 3, ASI, Stenographer, DEO)", "CGSSB Recruitment 2026 – 1,703 Posts | SRN"],
+    ["jobs", "OAVS Recruitment 2026 – 815 Principal, PGT, TGT & Teacher Posts, Apply Online Till 11 November", "OAVS Recruitment 2026 – 815 Posts | SRN"],
+    ["jobs", "Supreme Court of India Senior Personal Assistant Recruitment 2026 – 65 Posts", "Supreme Court of India Senior Personal Assistant 2026 | SRN"],
+    ["results", "UGMAC 2026 Stray Vacancy Round Result Out – Bihar MBBS/BDS Seat Allotment, Reporting Till 31 October", "UGMAC 2026 Stray Vacancy Round Result | SRN"],
+    ["admit-cards", "BSSC Stenographer Hall Ticket 2026 — Releasing Today (27 Nov 2026)", "BSSC Stenographer Hall Ticket 2026 | SRN"],
+    ["admit-cards", "RRB ALP CBT 1 Admit Card 2026 Out – Download Hall Ticket for 3, 4 & 5 November Exam", "RRB ALP CBT 1 Admit Card 2026 | SRN"],
+    ["admissions", "NTA CMAT 2027 Online Registration Open (23 Nov – 20 Dec 2026)", "NTA CMAT 2027 Online Registration Open | SRN"],
+    ["admissions", "IIT GATE 2026 Admission, Apply Online Form @gate2026.iitg.ac.in", "IIT GATE 2026 Admission | SRN"],
+  ];
+  for (const [section, title, expected] of cases) assert.equal(smartTitle(section, { title }), expected);
+});

@@ -132,3 +132,16 @@ test("utility pages are not flagged as low content", async () => {
   assert.deepEqual(pageHealthIssues("/contact", page, ORIGIN), []);
   assert.deepEqual(pageHealthIssues("/results/x", { ...page, canonical: "/results/x" }, ORIGIN), ["low-content"]);
 });
+
+test("searchTitleLooksBroken flags open brackets, dangling dashes and a year used as the post count", async () => {
+  const { searchTitleLooksBroken } = await import("../../src/lib/admin-seo-checks.ts");
+  for (const bad of [
+    "TRAI Advisor (Financial 2026 | SRN",
+    "CGSSB Recruitment – (Assistant Grade 3 2026 – 1,703 Posts",
+    "CTET 2026 –, Eligibility, Exam Dates",
+    "UGMAC Round Result 2026 – 2026 Posts | SRN",
+    "RBI Grade A Notification 2026 (Short Notice —) – 40 Posts",
+  ]) assert.equal(searchTitleLooksBroken(bad), true, bad);
+  for (const ok of ["ASRB ICAR Technical Assistant (T-3) 2026 – 1,393 Posts | SRN", "RRB Station Master Recruitment 2026 – 1,265 Posts | SRN", "VVM Level 1 Result 2026–27 | SRN"])
+    assert.equal(searchTitleLooksBroken(ok), false, ok);
+});
