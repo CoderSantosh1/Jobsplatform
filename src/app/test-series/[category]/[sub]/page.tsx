@@ -48,12 +48,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category: c, sub: s } = found;
   const path = `/test-series/${c.slug}/${s.slug}`;
   const stats = seriesStats(await findSeriesQuizzes(c.name, s.name));
+  // An exam with its own landing page (/ssc-gd, /rrb-ntpc, ...) already lists these same tests next to the syllabus,
+  // pattern and practice set, and both pages target "<exam> mock test". Point the canonical at the exam page so the
+  // two do not compete; a canonical replaces noindex here because Google ignores a canonical on a noindex page.
+  const exam = examFor(c.slug, s.slug);
   return pageMetadata({
     title: seriesTitle(s.name, stats.tests || s.count),
     description: seriesDescription(s.name, c.name, stats),
     path,
+    canonicalPath: exam ? `/${exam.slug}` : undefined,
     // Weak or near-duplicate exam pages stay live (200) but are "noindex, follow" (isTestSeriesIndexable).
-    noIndex: isTestSeriesNoindex(path, { onlyExamInCategory: c.subcategories.length === 1 }),
+    noIndex: exam ? false : isTestSeriesNoindex(path, { onlyExamInCategory: c.subcategories.length === 1 }),
   });
 }
 

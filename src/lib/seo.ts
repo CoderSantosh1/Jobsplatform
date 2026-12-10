@@ -101,6 +101,7 @@ export function pageMetadata({
   path,
   noIndex = false,
   exactTitle = false,
+  canonicalPath,
 }: {
   title: string;
   description: string;
@@ -108,13 +109,15 @@ export function pageMetadata({
   noIndex?: boolean;
   /** Use `title` as-is for <title>, og:title and twitter:title (already fitted, e.g. a post's SEO title). */
   exactTitle?: boolean;
+  /** Canonical URL path when it differs from `path` (e.g. a test-series page folded into its exam page). */
+  canonicalPath?: string;
 }): Metadata {
   const desc = clip(description, 160);
   const metaTitle = exactTitle ? title : fitTitle(title);
   return {
     title: { absolute: metaTitle },
     description: desc,
-    alternates: { canonical: path },
+    alternates: { canonical: canonicalPath ?? path },
     openGraph: {
       title,
       description: desc,
