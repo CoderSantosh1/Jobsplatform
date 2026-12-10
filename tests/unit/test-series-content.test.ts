@@ -77,3 +77,18 @@ test("stageTotals adds up numeric rows and gives up on text rows", () => {
   assert.equal(stageTotals({ name: "CBT", rows: [{ section: "A", questions: "varies", marks: 40 }] }), null);
   assert.equal(stageTotals({ name: "Interview" }), null);
 });
+
+test("every search-proven test-series page is a live exam page the audit does not mark as duplicate", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../../src/lib/admin-data/${f}`, import.meta.url), "utf8"));
+  const audit = new Map((read("test-series-audit.json").rows as { path: string; action: string; status: number }[]).map((r) => [r.path, r]));
+  const pages = read("test-series-search-traffic.json").pages as { path: string; sessions: number }[];
+  assert.ok(pages.length > 0);
+  for (const p of pages) {
+    const row = audit.get(p.path);
+    assert.ok(row, `${p.path} is in the audit`);
+    assert.equal(row!.status, 200, p.path);
+    assert.ok(["IMPROVE", "KEEP"].includes(row!.action), `${p.path} is ${row!.action}`);
+    assert.ok(p.sessions >= 3, p.path);
+  }
+});

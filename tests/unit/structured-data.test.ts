@@ -64,3 +64,15 @@ test("Article uses the site organisation as author and publisher", () => {
   assert.equal(ld.publisher.name, "Sarkari Results Now");
   assert.equal(ld.dateModified, "2026-08-02T00:00:00.000Z");
 });
+
+test("indianRegion finds the one state or UT a job location names", async () => {
+  const { indianRegion, jobPostingJsonLd } = await import("../../src/lib/structured-data.ts");
+  assert.equal(indianRegion("New Delhi HQ"), "Delhi");
+  assert.equal(indianRegion("Kolkata, West Bengal"), "West Bengal");
+  assert.equal(indianRegion("Varanasi"), "Uttar Pradesh");
+  assert.equal(indianRegion("All India"), undefined);
+  assert.equal(indianRegion("Mumbai and Delhi"), undefined); // two regions: say nothing
+  const ld = jobPostingJsonLd({ _id: "1", title: "X", organization: "Y", location: "Patna" }, "https://example.com/x") as any;
+  assert.equal(ld.jobLocation.address.addressRegion, "Bihar");
+  assert.equal(ld.jobLocation.address.addressCountry, "IN");
+});

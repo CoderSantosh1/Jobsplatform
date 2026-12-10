@@ -49,6 +49,53 @@ export function employmentType(doc: AnyDoc): string {
 }
 
 const REMOTE = /\b(remote|work from home|wfh|online)\b/i;
+
+// Indian states and union territories, with common short forms and city names that point to one state.
+const REGIONS: [string, RegExp][] = [
+  ["Andhra Pradesh", /\bandhra\b|\bvijayawada\b|\bvisakhapatnam\b/i],
+  ["Arunachal Pradesh", /\barunachal\b|\bitanagar\b/i],
+  ["Assam", /\bassam\b|\bguwahati\b/i],
+  ["Bihar", /\bbihar\b|\bpatna\b/i],
+  ["Chhattisgarh", /\bchhattisgarh\b|\braipur\b|\bdantewada\b|\bbastar\b/i],
+  ["Goa", /\bgoa\b|\bpanaji\b/i],
+  ["Gujarat", /\bgujarat\b|\bahmedabad\b|\bgandhinagar\b|\bsurat\b|\bvadodara\b/i],
+  ["Haryana", /\bharyana\b|\bgurugram\b|\bgurgaon\b|\bfaridabad\b|\brewari\b/i],
+  ["Himachal Pradesh", /\bhimachal\b|\bshimla\b|\bhamirpur\b/i],
+  ["Jharkhand", /\bjharkhand\b|\branchi\b/i],
+  ["Karnataka", /\bkarnataka\b|\bbengaluru\b|\bbangalore\b|\bmysuru\b/i],
+  ["Kerala", /\bkerala\b|\bthiruvananthapuram\b|\bkochi\b/i],
+  ["Madhya Pradesh", /\bmadhya pradesh\b|\bbhopal\b|\bindore\b|\bjabalpur\b/i],
+  ["Maharashtra", /\bmaharashtra\b|\bmumbai\b|\bpune\b|\bnagpur\b/i],
+  ["Manipur", /\bmanipur\b|\bimphal\b/i],
+  ["Meghalaya", /\bmeghalaya\b|\bshillong\b/i],
+  ["Mizoram", /\bmizoram\b|\baizawl\b/i],
+  ["Nagaland", /\bnagaland\b|\bkohima\b/i],
+  ["Odisha", /\bodisha\b|\borissa\b|\bbhubaneswar\b|\bcuttack\b/i],
+  ["Punjab", /\bpunjab\b|\bludhiana\b|\bamritsar\b/i],
+  ["Rajasthan", /\brajasthan\b|\bjaipur\b|\bjodhpur\b|\bajmer\b/i],
+  ["Sikkim", /\bsikkim\b|\bgangtok\b/i],
+  ["Tamil Nadu", /\btamil nadu\b|\bchennai\b|\bcoimbatore\b/i],
+  ["Telangana", /\btelangana\b|\bhyderabad\b/i],
+  ["Tripura", /\btripura\b|\bagartala\b/i],
+  ["Uttar Pradesh", /\buttar pradesh\b|\blucknow\b|\bvaranasi\b|\bnoida\b|\bprayagraj\b|\bkanpur\b|\bnarora\b/i],
+  ["Uttarakhand", /\buttarakhand\b|\bdehradun\b/i],
+  ["West Bengal", /\bwest bengal\b|\bkolkata\b|\bparganas\b|\bdurgapur\b/i],
+  ["Andaman and Nicobar Islands", /\bandaman\b|\bport blair\b/i],
+  ["Chandigarh", /\bchandigarh\b/i],
+  ["Dadra and Nagar Haveli and Daman and Diu", /\bdadra\b|\bdaman\b/i],
+  ["Delhi", /\bdelhi\b/i],
+  ["Jammu and Kashmir", /\bjammu\b|\bkashmir\b|\bsrinagar\b/i],
+  ["Ladakh", /\bladakh\b|\bleh\b/i],
+  ["Lakshadweep", /\blakshadweep\b|\bkavaratti\b/i],
+  ["Puducherry", /\bpuducherry\b|\bpondicherry\b/i],
+];
+
+/** The one Indian state or UT a free-text location names ("New Delhi HQ" → "Delhi"); undefined if none or several. */
+export function indianRegion(location: string | undefined | null): string | undefined {
+  if (isBlank(location)) return undefined;
+  const found = REGIONS.filter(([, re]) => re.test(String(location))).map(([name]) => name);
+  return found.length === 1 ? found[0] : undefined;
+}
 const NATIONWIDE = /^(all\s+)?india$|^pan[\s-]?india$|^anywhere in india$/i;
 
 /** JobPosting for an open job. Callers must not output it for expired jobs. */
@@ -86,6 +133,7 @@ export function jobPostingJsonLd(job: AnyDoc, url: string): Record<string, unkno
             address: {
               "@type": "PostalAddress",
               ...(location && !NATIONWIDE.test(location) && { addressLocality: location }),
+              ...(indianRegion(location) && { addressRegion: indianRegion(location) }),
               addressCountry: "IN",
             },
           },

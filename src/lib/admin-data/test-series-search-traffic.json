@@ -1,0 +1,24 @@
+{
+  "source": "Google Analytics 4, Organic Search landing pages (Bing, Yahoo, DuckDuckGo, Google)",
+  "from": "2026-11-12",
+  "to": "2026-12-09",
+  "minSessions": 3,
+  "note": "Test-series exam pages that searchers already land on. They stay indexable even when the question audit alone would noindex them, so the site does not drop pages that bring real visitors. Refresh this list from GA every month.",
+  "pages": [
+    { "path": "/test-series/state-govt-exams/kpsc-fda-sda", "sessions": 16 },
+    { "path": "/test-series/state-govt-exams/kea", "sessions": 13 },
+    { "path": "/test-series/state-govt-exams/mpsc-group-c", "sessions": 13 },
+    { "path": "/test-series/police/mp-police-constable", "sessions": 12 },
+    { "path": "/test-series/state-govt-exams/cg-vyapam", "sessions": 12 },
+    { "path": "/test-series/state-govt-exams/hprca", "sessions": 8 },
+    { "path": "/test-series/state-govt-exams/uppsc-ro-aro", "sessions": 7 },
+    { "path": "/test-series/banking-exams/sidbi-grade-a", "sessions": 5 },
+    { "path": "/test-series/railways-exams/rrb-paramedical", "sessions": 5 },
+    { "path": "/test-series/railways-exams/rrb-station-master", "sessions": 5 },
+    { "path": "/test-series/state-govt-exams/appsc-group-1", "sessions": 4 },
+    { "path": "/test-series/state-govt-exams/assam-adre", "sessions": 4 },
+    { "path": "/test-series/state-govt-exams/uksssc", "sessions": 4 },
+    { "path": "/test-series/state-govt-exams/wbpsc-clerkship", "sessions": 4 },
+    { "path": "/test-series/state-govt-exams/appsc-group-2", "sessions": 3 }
+  ]
+}
