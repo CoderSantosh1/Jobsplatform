@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   audit:
@@ -40,3 +40,12 @@ jobs:
           fi
           node scripts/audit-test-series.mjs | tee audit-summary.txt
           node -e 'const f=require("./src/lib/admin-data/test-series-audit.json");const r=f.rows.filter(x=>x.type==="exam");console.log("exam rows",r.length,"auditedAt",f.auditedAt);for(const x of r.filter(x=>x.indexable))console.log("INDEXABLE",x.path,x.sharedPct,x.relatedPosts);const b=[0,50,75,90,101];for(let i=0;i<4;i++)console.log("shared",b[i]+"-"+b[i+1],r.filter(x=>x.sharedPct!=null&&x.sharedPct>=b[i]&&x.sharedPct<b[i+1]).length)'
+
+      - name: Commit the refreshed audit to this branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add src/lib/admin-data/test-series-audit.json
+          git commit -m "Refresh test-series audit from production" || echo "no change"
+          git push
