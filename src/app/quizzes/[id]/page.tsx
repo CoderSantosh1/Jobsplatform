@@ -14,6 +14,7 @@ import Link from "next/link"
 import { title } from 'process';
 import { LANG } from "./lang";
 import { idFromParam } from "@/lib/slug";
+import { trackEvent, quizEventParams } from "@/lib/analytics-events";
 import { attemptIdentity, logoutUser, readStoredUser, type StoredUser } from "@/lib/auth-session";
 import {
   clearAttempt,
@@ -154,6 +155,7 @@ export default function TakeQuiz({ params }: { params: Promise<{ id: string }> }
         }
         const data = await response.json();
         setQuiz(data);
+        trackEvent("quiz_start", quizEventParams(data));
         // Only set timer if timeLimit is a positive number
         if (data.timeLimit && data.timeLimit > 0) {
           setTimeLeft(data.timeLimit * 60); // Convert minutes to seconds
@@ -297,6 +299,7 @@ export default function TakeQuiz({ params }: { params: Promise<{ id: string }> }
       clearAttempt(localStorage, attempt.quizId);
       attemptRef.current = null;
       toast.success('Quiz submitted successfully!');
+      trackEvent("quiz_submit", { quiz_id: String(attempt.quizId) });
       router.replace(`/quizzes/${attempt.quizId}/results?attemptId=${data._id}`);
     } catch (error) {
       console.error('Error submitting quiz:', error);
@@ -381,6 +384,7 @@ export default function TakeQuiz({ params }: { params: Promise<{ id: string }> }
 
       const attempt = await response.json();
       toast.success('Quiz submitted successfully!');
+      trackEvent("quiz_submit", quizEventParams(quiz));
       router.push(`/quizzes/${resolvedParams.id}/results?attemptId=${attempt._id}`);
     } catch (error) {
       console.error('Error submitting quiz:', error);
