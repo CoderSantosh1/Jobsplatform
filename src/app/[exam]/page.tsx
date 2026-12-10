@@ -31,11 +31,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const exam = getExam((await params).exam);
   if (!exam) return {};
   const prep = getExamPrep(exam.slug);
-  const { hasContent } = await getExamContent(exam);
+  const { hasContent, quizzes } = await getExamContent(exam);
   if (prep) {
+    const tests = quizzes.length;
     return pageMetadata({
-      title: `${exam.name} Mock Test 2026: Free Practice Set, Syllabus & Exam Pattern`,
-      description: `Free ${exam.name} practice questions with answers and explanations, instant score, full syllabus and exam pattern, plus free ${exam.name} mock tests, notifications and results.`,
+      title:
+        tests > 1
+          ? `${exam.name} Mock Test 2026: ${tests} Free Tests & Syllabus`
+          : `${exam.name} Mock Test 2026: Free Practice Set, Syllabus & Exam Pattern`,
+      description: `${tests > 1 ? `${tests} free ${exam.name} mock tests online with score and answers, a` : "A"} free ${exam.name} practice set with explanations, full syllabus and exam pattern, plus the latest ${exam.name} notifications and results.`,
       path: `/${exam.slug}`,
     });
   }
@@ -193,7 +197,12 @@ export default async function ExamPage({ params }: Props) {
 
         {quizzes.length > 0 && (
           <section id="mock-tests" className="mt-8 scroll-mt-4">
-            <h2 className="text-xl font-bold text-amber-900 mb-3">Free {exam.name} Mock Tests</h2>
+            <h2 className="text-xl font-bold text-amber-900 mb-1">
+              {quizzes.length} Free {exam.name} Mock {quizzes.length === 1 ? "Test" : "Tests"}
+            </h2>
+            <p className="mb-3 text-sm text-gray-700">
+              Every test has a timer and shows your score and the correct answers when you finish.
+            </p>
             <QuizGrid quizzes={quizzes} />
           </section>
         )}

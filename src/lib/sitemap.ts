@@ -160,6 +160,8 @@ async function testSeriesEntries(): Promise<UrlEntry[]> {
       if (sub.count <= 0) continue;
       const path = `/test-series/${group.slug}/${sub.slug}`;
       if (isTestSeriesExcludedFromSitemap(path)) continue;
+      // Canonicalised to its exam landing page (/ssc-gd, ...), which is listed in pages.xml instead.
+      if (EXAMS.some((e) => e.testSeries?.category === group.slug && e.testSeries?.sub === sub.slug)) continue;
       entries.push({ loc: `${SITE_URL}${path}`, lastmod: subLastmod.get(path) });
     }
   }
