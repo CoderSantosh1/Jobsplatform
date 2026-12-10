@@ -4,6 +4,7 @@ import Quiz from "@/lib/models/Quiz";
 import Question from "@/lib/models/Question";
 import QuizAttempt from "@/lib/models/QuizAttempt";
 import { requireAdmin } from '@/lib/admin-guard';
+import { invalidateQuizCache } from '@/lib/quiz-cache';
 
 type Params = { id: string };
 
@@ -108,6 +109,7 @@ export async function PUT(
 
     // Fetch the updated quiz with populated questions before sending the response
     const updatedQuiz = await Quiz.findById(quiz._id).populate("questions");
+    invalidateQuizCache(String(id));
     console.log("Quiz before sending response:", updatedQuiz);
 
     return NextResponse.json(updatedQuiz);
@@ -147,6 +149,7 @@ export async function DELETE(
 
     // Delete the quiz
     await quiz.deleteOne();
+    invalidateQuizCache(String(id));
 
     return NextResponse.json({ message: "Quiz deleted successfully" });
   } catch (error) {
