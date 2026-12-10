@@ -58,6 +58,18 @@ for (const q of quizzes) {
   pages.set(path, page);
 }
 
+// Guard against the wrong database (for example a dev database in the GitHub secret): the live site has hundreds of
+// exam pages, so finding far fewer than the audit file already lists means the numbers would be meaningless.
+const knownExamRows = JSON.parse(await readFile(FILE, "utf8")).rows.filter((r) => r.type === "exam").length;
+if (pages.size < knownExamRows * 0.5) {
+  console.error(
+    `Found only ${pages.size} exam pages in this database, but the audit file lists ${knownExamRows}. ` +
+      "MONGODB_URI probably points at the wrong database (it must be the production one). Nothing was written.",
+  );
+  await mongoose.disconnect();
+  process.exit(1);
+}
+
 // 2. Load the sampled questions' text once.
 const ids = [...new Set([...pages.values()].flatMap((p) => p.sample))].map((id) => new mongoose.Types.ObjectId(id));
 const textById = new Map();
@@ -148,7 +160,8 @@ file.source = "Database audit (scripts/audit-test-series.mjs): every exam page's
 file.method =
   "Shared question % = share of unique question texts in an exam page's newest 2 tests that also appear in another exam page's newest 2 tests (case, spacing and punctuation ignored). Related posts = public posts tagged with the exam key or whose title mentions the exam. Template % is from the last crawl audit. Recommendations use fixed rules; they are heuristics, not Google's indexing decisions.";
 
-await writeFile(FILE, JSON.stringify(file, null, 2) + "\n");
+// Same one-line format as the file in the repository, so a pull request shows only the rows that changed in value.
+await writeFile(FILE, JSON.stringify(file));
 const indexable = file.rows.filter((r) => r.type === "exam" && isTestSeriesIndexable(r)).length;
 console.log(`Audited ${pages.size} exam pages: ${changed} updated, ${added} added, ${indexable} indexable.`);
 await mongoose.disconnect();
