@@ -74,6 +74,9 @@ export default function RootLayout({
           name="google-site-verification"
           content="KpO7IT-JrAfXS5vKDai0XcwaVUS-JzRDwsl1kBtfoyI"
         />
+        {/* Gpt business verification */}
+        <meta name="business-profile-verification" content="Zc4SZ39TJ8GSptrLdY425RUQU7H6OOTQeZXdRuQTcUw">
+        </meta>
         <meta name="google-adsense-account" content="ca-pub-6447497690677792" />
         <meta
           name="google-site-verification"
