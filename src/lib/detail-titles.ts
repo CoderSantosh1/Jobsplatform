@@ -1,5 +1,5 @@
 // Pure title/description builders for detail pages. No database imports, so unit tests can load it.
-import { SITE_SHORT, TITLE_MAX, clip, displayDate, fitTitle, formatDate, isBlank } from "./seo.ts";
+import { SITE_SHORT, TITLE_MAX, clip, displayDate, fitTitle, formatDate, isBlank, isPastDeadline } from "./seo.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type AnyDoc = Record<string, any>;
@@ -237,16 +237,60 @@ export function smartTitle(section: string, doc: AnyDoc, max = TITLE_MAX): strin
   return out.length + brand.length <= max ? out + brand : out;
 }
 
-/** The final <title>: the admin's seoTitle when set (used exactly), otherwise smartTitle. */
-export function postSeoTitle(section: string, doc: AnyDoc): string {
-  const custom = typeof doc.seoTitle === "string" ? doc.seoTitle.replace(/\s+/g, " ").trim() : "";
-  return custom || smartTitle(section, doc) || detailText(section, doc).title;
+/** True for a job whose last date to apply is more than a day in the past. */
+export function isClosedJob(section: string, doc: AnyDoc): boolean {
+  return section === "jobs" && isPastDeadline(doc.lastDateApplyOnline, doc.applicationDeadline);
 }
 
-/** The meta description: the admin's metaDescription when set, otherwise the automatic one. */
+const CLOSED = " (Closed)";
+
+function closedCandidates(title: string): string[] {
+  const base = title.replace(new RegExp(` \\| ${SITE_SHORT}$`), "").replace(/\s*\(closed\)$/i, "");
+  return [base, base.replace(/\s+[–—-]\s+[\d,]+\s+Posts$/i, "")];
+}
+
+function closedFitsWhole(title: string, max = TITLE_MAX): boolean {
+  return closedCandidates(title).some((t) => t.length + CLOSED.length <= max);
+}
+
+/** A closed job's title with " (Closed)" in place of " | SRN", dropping the post count or cutting the name if needed. */
+export function closedTitle(title: string, max = TITLE_MAX): string {
+  const candidates = closedCandidates(title);
+  const fit = candidates.find((t) => t.length + CLOSED.length <= max);
+  return (fit ?? fitTitle(candidates[0], max - CLOSED.length, "")) + CLOSED;
+}
+
+/**
+ * The final <title>: the admin's seoTitle when set (used exactly), otherwise smartTitle. A job whose last date has
+ * passed says "(Closed)" so searchers know before they click; an admin seoTitle is still used exactly.
+ */
+export function postSeoTitle(section: string, doc: AnyDoc): string {
+  const custom = typeof doc.seoTitle === "string" ? doc.seoTitle.replace(/\s+/g, " ").trim() : "";
+  if (custom) return custom;
+  if (isClosedJob(section, doc)) {
+    // The usual short title + " (Closed)" when it fits whole (at most without the post count) …
+    const usual = smartTitle(section, doc);
+    if (usual && closedFitsWhole(usual)) return closedTitle(usual);
+    // … otherwise a short title built with room for " (Closed)", so the year and post count survive the cut.
+    const short = smartTitle(section, doc, TITLE_MAX - CLOSED.length).replace(new RegExp(` \\| ${SITE_SHORT}$`), "");
+    return short ? short + CLOSED : closedTitle(usual || detailText(section, doc).title);
+  }
+  return smartTitle(section, doc) || detailText(section, doc).title;
+}
+
+/** The meta description: the admin's metaDescription when set, otherwise the automatic one (closed jobs say so). */
 export function postMetaDescription(section: string, doc: AnyDoc): string {
   const custom = typeof doc.metaDescription === "string" ? doc.metaDescription.replace(/\s+/g, " ").trim() : "";
-  return custom || detailText(section, doc).description;
+  if (custom) return custom;
+  if (isClosedJob(section, doc)) {
+    // The short title, not the full one: a full title often says "Apply Online" or "Last Date Today".
+    const name = (smartTitle(section, doc) || String(doc.title ?? "")).replace(new RegExp(` \\| ${SITE_SHORT}$`), "");
+    const lastDate = displayDate(doc.lastDateApplyOnline) || formatDate(doc.applicationDeadline);
+    const text = `${name}: the application closed${lastDate ? ` on ${lastDate}` : ""}. Check the admit card, answer key and result.`;
+    const org = doc.organization ? `${doc.organization} – ` : "";
+    return `${org}${text}`.length <= META_DESCRIPTION_MAX ? `${org}${text}` : text;
+  }
+  return detailText(section, doc).description;
 }
 
 /** Minimum words in a job description before the admin checklist stops warning. */

@@ -88,3 +88,17 @@ test("smartTitle never leaves an open bracket, a dangling dash or a year as the 
   ];
   for (const [section, title, expected] of cases) assert.equal(smartTitle(section, { title }), expected);
 });
+
+test("a job past its last date says (Closed) in the search title and description, unless the admin set them", () => {
+  const { postSeoTitle, postMetaDescription, closedTitle } = detail;
+  const closed = { title: "ONGC Apprentice Recruitment 2026 – 3,047 Posts", lastDateApplyOnline: "2020-01-10", organization: "ONGC" };
+  assert.equal(postSeoTitle("jobs", closed), "ONGC Apprentice Recruitment 2026 – 3,047 Posts (Closed)");
+  assert.match(postMetaDescription("jobs", closed), /application closed on 10 Jan 2020/);
+  assert.ok(postMetaDescription("jobs", closed).length <= 160);
+  assert.equal(postSeoTitle("jobs", { ...closed, seoTitle: "My Title" }), "My Title");
+  assert.equal(postSeoTitle("results", { title: "ONGC Apprentice Result 2026", lastDateApplyOnline: "2020-01-10" }), "ONGC Apprentice Result 2026 | SRN");
+  assert.doesNotMatch(postSeoTitle("jobs", { ...closed, lastDateApplyOnline: "2099-01-10" }), /Closed/);
+  const long = closedTitle("Indian Bank Apprentice Recruitment 2026 – 1,500 Posts | SRN");
+  assert.equal(long, "Indian Bank Apprentice Recruitment 2026 (Closed)");
+  assert.ok(long.length <= 60);
+});
