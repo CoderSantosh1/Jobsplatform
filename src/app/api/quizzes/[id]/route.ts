@@ -5,9 +5,9 @@ import Question from "@/lib/models/Question";
 import QuizAttempt from "@/lib/models/QuizAttempt";
 import { requireAdmin } from '@/lib/admin-guard';
 import { verifyAdminAuthorization } from '@/lib/admin-auth';
-import { withoutAnswers } from '@/lib/quiz-public';
 import { logMongoError } from '@/lib/mongo-error';
 import { parseQuizStatus } from '@/lib/admin-quiz-list';
+import { getPublicQuiz, invalidateQuizCache } from '@/lib/quiz-cache';
 
 export async function GET(req: any, ctx: any) {
   let quizId: string | undefined;
@@ -16,22 +16,22 @@ export async function GET(req: any, ctx: any) {
     const { id } = await ctx.params;
     quizId = String(id);
 
-    stage = "connect";
-    await connectDB();
-    stage = "query";
-    const quiz = await Quiz.findById(id).populate("questions");
-
-    if (!quiz) {
-      return NextResponse.json(
-        { error: "Quiz not found" },
-        { status: 404 }
-      );
+    // The admin edit page gets everything, straight from MongoDB, never from the cache.
+    if (verifyAdminAuthorization(req.headers.get("authorization")).ok) {
+      stage = "connect";
+      await connectDB();
+      stage = "query";
+      const quiz = await Quiz.findById(id).populate("questions");
+      if (!quiz) return NextResponse.json({ error: "Quiz not found" }, { status: 404 });
+      return NextResponse.json(quiz);
     }
 
-    // Test-takers get the questions without the correct answers; the admin edit page gets everything.
-    stage = "serialize";
-    if (verifyAdminAuthorization(req.headers.get("authorization")).ok) return NextResponse.json(quiz);
-    return NextResponse.json(withoutAnswers(quiz.toObject()));
+    // Test-takers get the questions without the correct answers, from a 10-minute shared cache, so thousands of
+    // people opening the same mock test do not each run a MongoDB query.
+    stage = "cache";
+    const publicQuiz = await getPublicQuiz(quizId);
+    if (!publicQuiz) return NextResponse.json({ error: "Quiz not found" }, { status: 404 });
+    return NextResponse.json(publicQuiz);
   } catch (error) {
     logMongoError("quiz_fetch_failed", error, { quizId, stage });
     return NextResponse.json(
@@ -100,6 +100,7 @@ export async function PUT(req: any, ctx: any) {
 
     const updatedQuiz = await Quiz.findById(quiz._id).populate("questions");
     console.log("Quiz before sending response:", updatedQuiz);
+    invalidateQuizCache(String(id));
 
     return NextResponse.json(updatedQuiz);
   } catch (error) {
@@ -130,6 +131,7 @@ export async function DELETE(req: any, ctx: any) {
     await Question.deleteMany({ quizId: id });
     await QuizAttempt.deleteMany({ quizId: id });
     await quiz.deleteOne();
+    invalidateQuizCache(String(id));
 
     return NextResponse.json({ message: "Quiz deleted successfully" });
   } catch (error) {
