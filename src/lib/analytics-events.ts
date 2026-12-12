@@ -3,11 +3,24 @@
 
 type Gtag = (command: "event", name: string, params?: Record<string, string | number>) => void;
 
-/** Sends a GA4 event when gtag is on the page (public pages only); does nothing otherwise and never throws. */
-export function trackEvent(name: string, params: Record<string, string | number> = {}): void {
+/** How long to wait for gtag. GA loads lazily (after the page's load event), so an event fired on a
+ * freshly opened page (e.g. quiz_start right after the test loads) would otherwise be lost. */
+const WAIT_STEP_MS = 500;
+const WAIT_MAX_TRIES = 60; // 30 seconds
+
+/**
+ * Sends a GA4 event through gtag (public pages only). If gtag is not on the page yet, it retries for up to
+ * 30 seconds, then gives up silently. Never throws.
+ */
+export function trackEvent(name: string, params: Record<string, string | number> = {}, triesLeft = WAIT_MAX_TRIES): void {
   if (typeof window === "undefined") return;
   const gtag = (window as unknown as { gtag?: Gtag }).gtag;
-  if (typeof gtag !== "function") return;
+  if (typeof gtag !== "function") {
+    if (triesLeft > 0 && typeof setTimeout === "function") {
+      setTimeout(() => trackEvent(name, params, triesLeft - 1), WAIT_STEP_MS);
+    }
+    return;
+  }
   try {
     gtag("event", name, params);
   } catch {

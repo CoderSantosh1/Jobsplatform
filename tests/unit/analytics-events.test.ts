@@ -16,3 +16,21 @@ test("trackEvent does nothing without gtag and calls it when present", () => {
   delete (globalThis as any).window;
   assert.deepEqual(calls, [["event", "quiz_submit", { quiz_id: "x" }]]);
 });
+
+test("trackEvent waits for gtag that loads after the event", async () => {
+  const calls: unknown[][] = [];
+  const w: any = {};
+  (globalThis as any).window = w;
+  trackEvent("quiz_start", { quiz_id: "late" });
+  assert.equal(calls.length, 0);
+  w.gtag = (...args: unknown[]) => calls.push(args);
+  await new Promise((r) => setTimeout(r, 700));
+  delete (globalThis as any).window;
+  assert.deepEqual(calls, [["event", "quiz_start", { quiz_id: "late" }]]);
+});
+
+test("trackEvent gives up quietly when gtag never loads", () => {
+  (globalThis as any).window = {};
+  trackEvent("quiz_start", {}, 0);
+  delete (globalThis as any).window;
+});
