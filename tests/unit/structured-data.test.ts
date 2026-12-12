@@ -76,3 +76,32 @@ test("indianRegion finds the one state or UT a job location names", async () => 
   assert.equal(ld.jobLocation.address.addressRegion, "Bihar");
   assert.equal(ld.jobLocation.address.addressCountry, "IN");
 });
+
+test("parseMonthlySalary reads ranges for several posts and clear monthly single figures", () => {
+  assert.deepEqual(
+    parseMonthlySalary("Constable (GD): Level 3, Rs 21,700 - 69,100 | Head Constable (GD): Level 4, Rs 25,500 - 81,100"),
+    { min: 21700, max: 81100 },
+  );
+  assert.deepEqual(parseMonthlySalary("Basic Rs 82,485 (scale Rs 82,485 - 1,56,745)"), { min: 82485, max: 156745 });
+  assert.deepEqual(parseMonthlySalary("Rs 4,800 - 12,300 per month (stipend)"), { min: 4800, max: 12300 });
+  assert.deepEqual(parseMonthlySalary("Level-5 pay, Rs. 29,200 per month (graduates)"), { min: 29200, max: 29200 });
+  assert.deepEqual(parseMonthlySalary("Level 2 Rs 19,900 to Level 7 Rs 44,900"), { min: 19900, max: 44900 });
+  // Unclear: caps, hourly pay, mixed single figures, a figure without "month".
+  assert.equal(parseMonthlySalary("Up to Rs. 45,000 per month"), undefined);
+  assert.equal(parseMonthlySalary("Rs 750 per hour (maximum Rs 22,500 per month)"), undefined);
+  assert.equal(parseMonthlySalary("Level 6: Rs 35,400 | Level 5: Rs 29,200"), undefined);
+  assert.equal(parseMonthlySalary("Rs 24,000 per month (Rs 29,500 - 65,000 after regularisation)"), undefined);
+});
+
+test("JobPosting: one Place per state when the location names several, single value for one figure", async () => {
+  const { indianRegions } = await import("../../src/lib/structured-data.ts");
+  assert.deepEqual(indianRegions("Mumbai / Hyderabad (All India)"), ["Maharashtra", "Telangana"]);
+  assert.deepEqual(indianRegions("Maharashtra (Mumbai, Pune, Nagpur)"), ["Maharashtra"]);
+  const multi = jobPostingJsonLd({ _id: "x", title: "BARC OCES", organization: "BARC", location: "Mumbai / Hyderabad (All India)", salary: "Rs 56,100 per month" }, "https://x");
+  assert.ok(Array.isArray(multi.jobLocation));
+  assert.deepEqual(multi.jobLocation.map((p: any) => p.address.addressRegion), ["Maharashtra", "Telangana"]);
+  assert.deepEqual(multi.baseSalary.value, { "@type": "QuantitativeValue", value: 56100, unitText: "MONTH" });
+  const one = jobPostingJsonLd({ _id: "y", title: "Clerk", organization: "X", location: "Patna" }, "https://x");
+  assert.equal(one.jobLocation.address.addressRegion, "Bihar");
+  assert.equal(one.jobLocation.address.addressLocality, "Patna");
+});

@@ -22,20 +22,33 @@ export function endOfDayIST(value: Date | string | undefined | null): string | u
 }
 
 /**
- * A clear monthly pay range in INR from free-text salary, e.g. "Rs. 25,500 – 81,100/-" or "Pay Level 4 (₹25500-81100)".
- * Returns undefined for anything unclear: yearly/daily/hourly pay, a single figure, or numbers outside a monthly range.
+ * Monthly pay in INR from free-text salary, as a range or a single figure:
+ * - "Rs. 25,500 – 81,100/-", "Pay Level 4 (₹25500-81100)" → 25500–81100
+ * - several posts, "Constable: Rs 21,700 - 69,100 | Head Constable: Rs 25,500 - 81,100" → 21700–81100 (lowest to highest)
+ * - "Basic Rs 82,485 (scale Rs 82,485 - 1,56,745)" → 82485–156745 (repeated figure counted once)
+ * - "Stipend Rs 9,600 per month" → 9600 (a single figure only when it says "month")
+ * Returns undefined for anything unclear: yearly/daily/hourly pay, mixed figures, or numbers outside a monthly range.
  */
 export function parseMonthlySalary(text: string | undefined | null): { min: number; max: number } | undefined {
   if (isBlank(text)) return undefined;
   const s = String(text).toLowerCase();
   if (/(annum|annual|year|yearly|lpa|lakh|crore|per day|daily|per hour|hourly|\bpa\b|\bp\.a\.)/.test(s)) return undefined;
-  // Drop "Level 4", "Pay Level-6", "Grade Pay 2400" so those numbers are not taken as pay.
-  const cleaned = s.replace(/(pay\s*)?level[\s-]*\d+/g, " ").replace(/grade\s*pay[\s:₹rs.]*[\d,]+/g, " ");
+  // Drop "Level 4", "Pay Level-6", "Level 10B", "Grade Pay 2400" so those numbers are not taken as pay.
+  const cleaned = s.replace(/(pay\s*)?level[\s-]*\d+[a-z]?/g, " ").replace(/grade\s*pay[\s:₹rs.]*[\d,]+/g, " ");
   const nums = [...cleaned.matchAll(/\d[\d,]*/g)].map((m) => Number(m[0].replace(/,/g, ""))).filter((n) => n >= 1000);
-  if (nums.length !== 2) return undefined;
-  const [min, max] = nums;
-  if (!(min < max) || min < 5000 || max > 500000) return undefined;
-  return { min, max };
+  if (!nums.length || nums.some((n) => n > 500000)) return undefined;
+  const ok = (r: { min: number; max: number }) => (r.min >= 1000 && r.max <= 500000 ? r : undefined);
+
+  // Ranges for one or more posts: every pair goes low → high.
+  if (nums.length % 2 === 0) {
+    const pairs = Array.from({ length: nums.length / 2 }, (_, i) => [nums[2 * i], nums[2 * i + 1]]);
+    if (pairs.every(([lo, hi]) => lo < hi)) return ok({ min: Math.min(...nums), max: Math.max(...nums) });
+  }
+  const unique = [...new Set(nums)];
+  if (unique.length === 2 && unique[0] < unique[1]) return ok({ min: unique[0], max: unique[1] });
+  // A single figure only when it is clearly monthly pay, not a cap ("up to Rs 45,000").
+  if (unique.length === 1 && /\bmonth|\bp\.?m\.?\b|monthly/.test(s) && !/up\s*to|upto|maximum|max\./.test(s)) return ok({ min: unique[0], max: unique[0] });
+  return undefined;
 }
 
 /** schema.org employmentType from the title: FULL_TIME unless it clearly says otherwise. */
@@ -90,13 +103,44 @@ const REGIONS: [string, RegExp][] = [
   ["Puducherry", /\bpuducherry\b|\bpondicherry\b/i],
 ];
 
+/** Every Indian state or UT a free-text location names, in list order ("Mumbai / Hyderabad" → Maharashtra, Telangana). */
+export function indianRegions(location: string | undefined | null): string[] {
+  if (isBlank(location)) return [];
+  return REGIONS.filter(([, re]) => re.test(String(location))).map(([name]) => name);
+}
+
 /** The one Indian state or UT a free-text location names ("New Delhi HQ" → "Delhi"); undefined if none or several. */
 export function indianRegion(location: string | undefined | null): string | undefined {
-  if (isBlank(location)) return undefined;
-  const found = REGIONS.filter(([, re]) => re.test(String(location))).map(([name]) => name);
+  const found = indianRegions(location);
   return found.length === 1 ? found[0] : undefined;
 }
+
+/** Google accepts up to this many places in one JobPosting; more than that reads as "all India". */
+const MAX_JOB_PLACES = 10;
 const NATIONWIDE = /^(all\s+)?india$|^pan[\s-]?india$|^anywhere in india$/i;
+
+/**
+ * jobLocation: one Place with the location text (and its state, when it names exactly one), or, when it names
+ * several states ("Mumbai / Hyderabad"), one Place per state so each carries addressRegion.
+ */
+function jobPlaces(location: string): Record<string, unknown> | Record<string, unknown>[] {
+  const regions = indianRegions(location);
+  if (regions.length > 1 && regions.length <= MAX_JOB_PLACES) {
+    return regions.map((region) => ({
+      "@type": "Place",
+      address: { "@type": "PostalAddress", addressRegion: region, addressCountry: "IN" },
+    }));
+  }
+  return {
+    "@type": "Place",
+    address: {
+      "@type": "PostalAddress",
+      ...(location && !NATIONWIDE.test(location) && { addressLocality: location }),
+      ...(regions.length === 1 && { addressRegion: regions[0] }),
+      addressCountry: "IN",
+    },
+  };
+}
 
 /** JobPosting for an open job. Callers must not output it for expired jobs. */
 export function jobPostingJsonLd(job: AnyDoc, url: string): Record<string, unknown> {
@@ -128,21 +172,16 @@ export function jobPostingJsonLd(job: AnyDoc, url: string): Record<string, unkno
           applicantLocationRequirements: { "@type": "Country", name: "India" },
         }
       : {
-          jobLocation: {
-            "@type": "Place",
-            address: {
-              "@type": "PostalAddress",
-              ...(location && !NATIONWIDE.test(location) && { addressLocality: location }),
-              ...(indianRegion(location) && { addressRegion: indianRegion(location) }),
-              addressCountry: "IN",
-            },
-          },
+          jobLocation: jobPlaces(location),
         }),
     ...(salary && {
       baseSalary: {
         "@type": "MonetaryAmount",
         currency: "INR",
-        value: { "@type": "QuantitativeValue", minValue: salary.min, maxValue: salary.max, unitText: "MONTH" },
+        value:
+          salary.min === salary.max
+            ? { "@type": "QuantitativeValue", value: salary.min, unitText: "MONTH" }
+            : { "@type": "QuantitativeValue", minValue: salary.min, maxValue: salary.max, unitText: "MONTH" },
       },
     }),
     ...(Number.isFinite(vacancy) && vacancy > 0 && { totalJobOpenings: vacancy }),
