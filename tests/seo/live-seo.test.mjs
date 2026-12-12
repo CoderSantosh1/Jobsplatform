@@ -292,9 +292,9 @@ test("single quiz pages are noindex, slugged and cacheable", async () => {
   assert.ok(seriesXml, "no test-series sitemap");
   const seriesUrl = locs(seriesXml).find((u) => u.split("/").length > 5) || locs(seriesXml)[0];
   const { body } = await get(seriesUrl);
-  const quizHref = body.match(/href="(\/quizzes\/[^"]+\/instructions)"/)?.[1];
+  const quizHref = body.match(/href="(\/quizzes\/[a-z0-9-]+-[a-f0-9]{24})"/)?.[1];
   assert.ok(quizHref, `no quiz link on ${seriesUrl}`);
-  assert.match(quizHref, /\/quizzes\/[a-z0-9-]+-[a-f0-9]{24}\/instructions/, "quiz URL has no slug");
+  assert.match(quizHref, /\/quizzes\/[a-z0-9-]+-[a-f0-9]{24}$/, "quiz URL has no slug");
 
   const linkText = decode(
     body.match(new RegExp(`href="${quizHref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>([^<]+)<`))?.[1] || "",

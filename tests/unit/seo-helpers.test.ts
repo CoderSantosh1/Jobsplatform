@@ -85,7 +85,7 @@ test("slugs and ids round-trip", () => {
   assert.equal(detailPath("jobs", { _id: ID, title: "हिंदी" }), `/jobs/${ID}`);
   assert.equal(idFromParam(`uco-bank-apprentice-2026-${ID}`), ID);
   assert.equal(idFromParam(ID), ID);
-  assert.equal(quizPath({ _id: ID, title: "SSC GD Mock Test 01" }), `/quizzes/ssc-gd-mock-test-01-${ID}/instructions`);
+  assert.equal(quizPath({ _id: ID, title: "SSC GD Mock Test 01" }), `/quizzes/ssc-gd-mock-test-01-${ID}`);
   assert.equal(testSeriesPath("SSC", "SSC GD"), "/test-series/ssc/ssc-gd");
 });
 

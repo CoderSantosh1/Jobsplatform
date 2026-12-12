@@ -48,7 +48,7 @@ test("defaultPushMessage uses the type label and stays within the title limit", 
 test("pushContentPath builds the public page for each type", () => {
   assert.equal(pushContentPath("jobs", { _id: ID, title: "UCO Bank Apprentice 2026" }), `/jobs/uco-bank-apprentice-2026-${ID}`);
   assert.equal(pushContentPath("admit-cards", { _id: ID, title: "हिंदी" }), `/admit-cards/${ID}`);
-  assert.equal(pushContentPath("quizzes", { _id: ID, title: "SSC GD Mock 1" }), `/quizzes/ssc-gd-mock-1-${ID}/instructions`);
+  assert.equal(pushContentPath("quizzes", { _id: ID, title: "SSC GD Mock 1" }), `/quizzes/ssc-gd-mock-1-${ID}`);
 });
 
 test("pushDestinationUrl only allows HTTPS content pages on this site", () => {

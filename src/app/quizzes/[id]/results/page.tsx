@@ -410,7 +410,7 @@ export default function QuizResults({ params }: { params: Promise<{ id: string }
 
               {/* Action Buttons - Textbook Theme */}
               <div className="flex flex-col sm:flex-row justify-center gap-4 mt-8">
-                <Link href={`/quizzes/${resolvedParams.id}/instructions`}>
+                <Link href={`/quizzes/${resolvedParams.id}`}>
                   <Button
                     variant="outline"
                     className="bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 px-6 py-3 font-semibold"
