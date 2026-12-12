@@ -153,8 +153,8 @@ function AuditTable() {
       </div>
 
       <p className="mt-4 text-xs text-slate-500">
-        <strong>Indexable now</strong>: Keep hubs, or pages with at least {TEST_SERIES_INDEX_RULES.minUniquePct}% unique questions and{" "}
-        {TEST_SERIES_INDEX_RULES.minRelatedPosts}+ related post. Others stay live but are &quot;noindex, follow&quot; and out of the sitemap.{" "}
+        <strong>Indexable now</strong>: Keep hubs, or pages with at least {TEST_SERIES_INDEX_RULES.minUniquePct}% unique questions
+        {TEST_SERIES_INDEX_RULES.minRelatedPosts > 0 ? ` and ${TEST_SERIES_INDEX_RULES.minRelatedPosts}+ related post` : ""}. Others stay live but are &quot;noindex, follow&quot; and out of the sitemap.{" "}
         {snap ? `${snap.rows.filter((r) => isTestSeriesIndexable(r)).length} indexable of ${snap.rows.length}.` : ""}
       </p>
 

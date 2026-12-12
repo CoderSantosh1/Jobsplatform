@@ -8,7 +8,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import { QuizGrid } from "@/components/quiz/QuizCard";
 import { QuizUserBar } from "@/components/quiz/QuizClientBits";
 import ExamUpdates from "@/components/quiz/ExamUpdates";
-import { findCategory, findSeriesQuizzes, sampleQuestions } from "@/lib/quizzes";
+import { findCategory, findSeriesQuizzes, sampleQuestionsWithAnswers } from "@/lib/quizzes";
 import { searchPosts, type RelatedLink } from "@/lib/content";
 import { getExamUpdatesForSeries } from "@/lib/exam-cluster";
 import type { Section } from "@/lib/slug";
@@ -71,7 +71,7 @@ export default async function SubcategoryPage({ params }: Props) {
 
   const quizzes = await findSeriesQuizzes(c.name, s.name);
   const [samples, titleMatches, keyed] = await Promise.all([
-    quizzes[0] ? sampleQuestions(quizzes[0]._id, 4) : Promise.resolve([]),
+    sampleQuestionsWithAnswers(quizzes.map((q) => q._id)),
     searchPosts(s.name, 4),
     getExamUpdatesForSeries(s.slug),
   ]);
@@ -210,23 +210,32 @@ export default async function SubcategoryPage({ params }: Props) {
         )}
 
         {samples.length > 0 && (
-          <section className="mt-8 bg-white rounded-xl border border-amber-200 p-4">
-            <h2 className="text-xl font-bold text-amber-900 mb-3">Sample {s.name} Questions</h2>
-            <ol className="list-decimal pl-6 space-y-3">
+          <section className="mt-8 bg-white rounded-xl border border-amber-200 p-4" aria-labelledby="sample-questions">
+            <h2 id="sample-questions" className="text-xl font-bold text-amber-900 mb-1">
+              {s.name} Sample Questions with Answers
+            </h2>
+            <p className="mb-3 text-sm text-gray-600">
+              {samples.length} questions from our free {s.name} mock tests. Try each one, then open the answer.
+            </p>
+            <ol className="list-decimal pl-6 space-y-4">
               {samples.map((q) => (
                 <li key={q._id}>
                   <p className="font-medium">{clip(q.text, 400)}</p>
-                  {q.options && q.options.length > 0 && (
-                    <ol className="list-[upper-alpha] pl-6 text-sm text-gray-700">
-                      {q.options.map((o, i) => (
-                        <li key={i}>{clip(o, 200)}</li>
-                      ))}
-                    </ol>
-                  )}
+                  <ol className="list-[upper-alpha] pl-6 text-sm text-gray-700">
+                    {q.options.map((o, i) => (
+                      <li key={i}>{clip(o, 200)}</li>
+                    ))}
+                  </ol>
+                  <details className="mt-1 text-sm">
+                    <summary className="cursor-pointer text-blue-700 hover:underline">Show answer</summary>
+                    <p className="mt-1 text-green-800">
+                      <span className="font-semibold">Answer: ({String.fromCharCode(65 + q.answer)})</span> {clip(q.options[q.answer], 200)}
+                    </p>
+                  </details>
                 </li>
               ))}
             </ol>
-            <p className="mt-3 text-sm text-gray-600">Attempt the full test above to see the correct answers.</p>
+            <p className="mt-3 text-sm text-gray-600">Attempt a full {s.name} mock test above for your score and all answers.</p>
           </section>
         )}
 

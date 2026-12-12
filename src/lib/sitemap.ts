@@ -13,7 +13,7 @@ import { uniqueByTitle } from "@/lib/dedupe";
 import { withoutRedirectedPosts } from "@/lib/live-redirects";
 import { LEGAL_LAST_UPDATED } from "@/lib/legal";
 import { slugify, detailPath, type Section } from "@/lib/slug";
-import { SITE_URL } from "@/lib/seo";
+import { SITE_URL, isPastDeadlineBy } from "@/lib/seo";
 import { isTestSeriesExcludedFromSitemap } from "@/lib/test-series-seo";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -39,7 +39,23 @@ const SECTION_MODELS: Record<Section, { model: Model<any>; filter: Record<string
   admissions: { model: Admission, filter: { status: { $ne: "draft" } } },
 };
 
-type Row = { _id: unknown; title?: string; updatedAt?: Date; createdAt?: Date; postedDate?: Date; resultDate?: Date };
+type Row = {
+  _id: unknown;
+  title?: string;
+  updatedAt?: Date;
+  createdAt?: Date;
+  postedDate?: Date;
+  resultDate?: Date;
+  lastDateApplyOnline?: Date | string;
+  applicationDeadline?: Date | string;
+};
+
+/**
+ * Jobs whose last date to apply passed more than this many days ago are left out of the jobs sitemap. The page
+ * stays live and indexable (it links on to the admit card and result); it just is not pushed to search engines,
+ * so their crawl time goes to current posts. Recently closed jobs stay in, while people still search for them.
+ */
+export const CLOSED_JOB_SITEMAP_DAYS = 30;
 
 /** The real last-change date of a document: updatedAt, else the date it was posted. */
 function modified(row: Row): Date | undefined {
@@ -59,7 +75,7 @@ async function sectionRows(section: Section): Promise<Row[]> {
   const { model, filter } = SECTION_MODELS[section];
   return model
     .find(filter)
-    .select("_id title updatedAt createdAt postedDate resultDate")
+    .select("_id title updatedAt createdAt postedDate resultDate lastDateApplyOnline applicationDeadline")
     .sort({ _id: -1 })
     .lean<Row[]>();
 }
@@ -67,7 +83,9 @@ async function sectionRows(section: Section): Promise<Row[]> {
 async function sectionEntries(section: Section): Promise<UrlEntry[]> {
   // A post entered twice is listed once, at its canonical (oldest) copy.
   // Posts with an approved redirect (admin Redirect Manager) are not submitted either.
-  const rows = uniqueByTitle(await withoutRedirectedPosts(section, await sectionRows(section)));
+  const rows = uniqueByTitle(await withoutRedirectedPosts(section, await sectionRows(section))).filter(
+    (r) => section !== "jobs" || !isPastDeadlineBy(CLOSED_JOB_SITEMAP_DAYS, r.lastDateApplyOnline, r.applicationDeadline),
+  );
   return rows.map((r) => ({ loc: `${SITE_URL}${detailPath(section, { _id: r._id, title: r.title })}`, lastmod: modified(r) }));
 }
 

@@ -79,7 +79,9 @@ test("isTestSeriesIndexable: Keep hubs, or >= 50% unique questions with a relate
   assert.equal(isTestSeriesIndexable(row({ action: "KEEP", type: "category", sharedPct: null, relatedPosts: 0 })), true);
   assert.equal(isTestSeriesIndexable(row({ sharedPct: 50, relatedPosts: 1 })), true);
   assert.equal(isTestSeriesIndexable(row({ sharedPct: 51, relatedPosts: 5 })), false);
-  assert.equal(isTestSeriesIndexable(row({ sharedPct: 10, relatedPosts: 0 })), false);
+  // Mostly its own questions is enough since Dec 2026 (the page shows them with answers); no related post needed.
+  assert.equal(isTestSeriesIndexable(row({ sharedPct: 10, relatedPosts: 0 })), true);
+  assert.equal(isTestSeriesIndexable(row({ sharedPct: 60, relatedPosts: 0 })), false);
   assert.equal(isTestSeriesIndexable(row({ action: "NOINDEX", sharedPct: 0, relatedPosts: 3 })), false);
   assert.equal(isTestSeriesIndexable(row({ action: "CONSOLIDATE", sharedPct: 0, relatedPosts: 3 })), false);
   assert.equal(isTestSeriesIndexable(row({ action: "NONE (404)", status: 404 })), false);
@@ -90,6 +92,9 @@ test("the stored audit leaves only a small indexable set (Keep hubs plus strong 
   const snap = JSON.parse(fs.readFileSync(new URL("../../src/lib/admin-data/test-series-audit.json", import.meta.url), "utf8"));
   const n = snap.rows.filter((r: AuditRow) => isTestSeriesIndexable(r)).length;
   assert.ok(n >= 19 && n <= 60, `expected 19-60 indexable pages, got ${n}`);
-  assert.equal(isTestSeriesIndexable(snap.rows.find((r: AuditRow) => r.path === "/test-series/accounting-and-commerce/acca")), false);
+  // ACCA: 65% own questions, no related post: indexable since related posts are no longer required.
+  assert.equal(isTestSeriesIndexable(snap.rows.find((r: AuditRow) => r.path === "/test-series/accounting-and-commerce/acca")), true);
+  // CA Foundation: 65% of its sampled questions are shared with other exams, so it stays noindex.
+  assert.equal(isTestSeriesIndexable(snap.rows.find((r: AuditRow) => r.path === "/test-series/accounting-and-commerce/ca-foundation")), false);
   assert.equal(isTestSeriesIndexable(snap.rows.find((r: AuditRow) => r.path === "/test-series/accounting-and-commerce")), true);
 });
