@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle, Clock, CheckCircle2, Flag, ArrowRight, Brain, ArrowLeft, User, FileText } from 'lucide-react';
+import { AlertCircle, Clock, CheckCircle2, Flag, ArrowRight, Brain, ArrowLeft, User, FileText, Globe } from 'lucide-react';
 import Link from "next/link"
 import { title } from 'process';
 import { LANG } from "./lang";
@@ -111,24 +111,11 @@ export default function TakeQuiz({ params }: { params: Promise<{ id: string }> }
   const [afterSubmit, setAfterSubmit] = useState<"none" | "login" | "login-closed" | "sending" | "failed">("none");
   const [sendError, setSendError] = useState("");
 
-  // Initialize user check
+  // Initialize user check. The test opens directly (there is no instructions page any more):
+  // visitors who are not logged in are asked to log in first, except on tests that ask for login after submitting.
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const quizStarted = localStorage.getItem(`quiz-started-${resolvedParams.id}`);
-      if (!quizStarted) {
-        // First open: skip validations
-        setIsInitializing(false);
-        return;
-      }
-      // If quiz already started, enforce validations
-      const continueToTest = () => {
-        const acknowledged = localStorage.getItem(`quiz-instructions-acknowledged-${resolvedParams.id}`);
-        if (!acknowledged) {
-          router.replace(`/quizzes/${resolvedParams.id}/instructions`);
-          return;
-        }
-        setIsInitializing(false);
-      };
+      const continueToTest = () => setIsInitializing(false);
       const user = localStorage.getItem("user");
       if (!user) {
         const askForLogin = () => {
@@ -1003,6 +990,27 @@ export default function TakeQuiz({ params }: { params: Promise<{ id: string }> }
                   {quiz.title}
                 </h1>
                 <p className="text-amber-700 text-base">{quiz.description}</p>
+                {/* Language choice (moved here from the old instructions page) */}
+                <div className="mt-3 inline-flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
+                  <Globe className="w-4 h-4 text-amber-600" />
+                  <select
+                    aria-label="Language"
+                    value={lang}
+                    onChange={(e) => {
+                      const next = e.target.value === "hi" ? "hi" : "en";
+                      setLang(next);
+                      try {
+                        localStorage.setItem("lang", next);
+                      } catch {
+                        // Private mode: the choice just isn't remembered.
+                      }
+                    }}
+                    className="bg-transparent border-none outline-none text-amber-800 font-medium text-sm"
+                  >
+                    <option value="en">English</option>
+                    <option value="hi">हिंदी</option>
+                  </select>
+                </div>
               </div>
 
               {/* Stats Grid - Textbook Style */}

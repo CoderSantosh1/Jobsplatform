@@ -38,7 +38,7 @@ export function testSeriesPath(category: string, subcategory?: string): string {
   return subcategory ? `${base}/${slugify(subcategory) || "all"}` : base;
 }
 
-/** Instructions page of a quiz, e.g. /quizzes/ssc-gd-mock-test-01-<id>/instructions. */
+/** Test page of a quiz, e.g. /quizzes/ssc-gd-mock-test-01-<id>. The test opens directly (no instructions page). */
 export function quizPath(quiz: { _id: unknown; title?: string }): string {
-  return `/quizzes/${detailSegment(quiz)}/instructions`;
+  return `/quizzes/${detailSegment(quiz)}`;
 }
