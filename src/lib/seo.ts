@@ -51,8 +51,13 @@ export function formatDate(value: Date | string | undefined | null): string {
 
 /** True when an application deadline is more than a day in the past. */
 export function isPastDeadline(...candidates: (Date | string | undefined | null)[]): boolean {
+  return isPastDeadlineBy(1, ...candidates);
+}
+
+/** True when the first readable deadline is more than `days` days in the past (false when there is none). */
+export function isPastDeadlineBy(days: number, ...candidates: (Date | string | undefined | null)[]): boolean {
   const deadline = candidates.map(parseDate).find(Boolean);
-  return !!deadline && deadline.getTime() < Date.now() - 24 * 60 * 60 * 1000;
+  return !!deadline && deadline.getTime() < Date.now() - days * 24 * 60 * 60 * 1000;
 }
 
 /** Like formatDate, but keeps free-text values such as "Notify Soon" as they are. */

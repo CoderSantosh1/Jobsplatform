@@ -6,6 +6,7 @@ import QuizCategory from "@/lib/models/QuizCategory";
 import { slugify } from "@/lib/slug";
 import { EXAMS } from "@/lib/exams";
 import { findTestLinks, type TestLink } from "@/lib/exam-links";
+import { SAMPLE_QUESTION_COUNT, pickSampleQuestions, type QuestionRow, type SampleQuestion } from "@/lib/sample-questions";
 
 export type QuizSummary = {
   _id: string;
@@ -106,6 +107,23 @@ export async function sampleQuestions(quizId: string, count = 3) {
     .limit(count)
     .lean<{ _id: unknown; text: string; options?: string[] }[]>();
   return plain(rows) as { _id: string; text: string; options?: string[] }[];
+}
+
+/**
+ * Answered sample questions for an exam page, spread over its first few tests (see pickSampleQuestions).
+ * Reads a few more rows than needed so invalid or repeated questions can be skipped.
+ */
+export async function sampleQuestionsWithAnswers(quizIds: string[], count = SAMPLE_QUESTION_COUNT): Promise<SampleQuestion[]> {
+  const ids = quizIds.slice(0, 5);
+  if (!ids.length) return [];
+  await connectToDatabase();
+  const perQuiz = Math.ceil(count / ids.length) + 3;
+  const batches = await Promise.all(
+    ids.map((quizId) =>
+      Question.find({ quizId }).select("quizId text options correctAnswer").sort({ _id: 1 }).limit(perQuiz).lean<QuestionRow[]>(),
+    ),
+  );
+  return pickSampleQuestions(plain(batches.flat()), ids, count);
 }
 
 /** Link for a category: single-exam categories go straight to that exam (the category URL redirects there). */

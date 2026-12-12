@@ -44,8 +44,12 @@ export function uniquePct(r: Pick<AuditRow, "sharedPct">): number | null {
 export const TEST_SERIES_INDEX_RULES = {
   /** Minimum share of the page's own (not shared) questions, in percent. */
   minUniquePct: 50,
-  /** Minimum number of related job/result/admit-card posts. */
-  minRelatedPosts: 1,
+  /**
+   * Minimum number of related job/result/admit-card posts. 0 since Dec 2026: exam pages now show answered
+   * sample questions of their own, so an exam with mostly its own questions is useful even without news posts
+   * (CUET subjects, CA/CS, IIT JAM…).
+   */
+  minRelatedPosts: 0,
 } as const;
 
 /**
