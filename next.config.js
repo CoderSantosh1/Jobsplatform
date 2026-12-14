@@ -38,6 +38,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: '/news',
+        destination: '/jobs',
+        permanent: true,
+      },
+      {
         source: '/search',
         destination: '/',
         permanent: true,
