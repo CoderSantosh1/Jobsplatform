@@ -99,6 +99,18 @@ export function matchTestSeries(
   return best ? { href: best.href, name: best.name } : null;
 }
 
+/**
+ * The key used to find a post's exam page: its saved examKey, or else a key suggested from its title. Most posts
+ * have no examKey, so without the fallback they would never link to their mock test. A suggested key is only used
+ * to look up the test-series page (an exact or multi-word prefix match), never to group posts.
+ */
+export function clusterKeyFor(doc: { examKey?: string | null; title?: string | null }): { key: string; saved: boolean } | null {
+  const saved = doc.examKey?.trim();
+  if (isValidExamKey(saved)) return { key: saved!, saved: true };
+  const suggested = suggestExamKey(doc.title);
+  return isValidExamKey(suggested) ? { key: suggested, saved: false } : null;
+}
+
 /** Mongo regex source matching keys of one exam slug, e.g. "ssc-chsl" → keys "ssc-chsl", "ssc-chsl-2026". */
 export function examKeyRegexSource(examSlug: string): string {
   // normaliseExamKey leaves only [a-z0-9-], so nothing needs escaping.

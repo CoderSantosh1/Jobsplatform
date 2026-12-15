@@ -33,3 +33,28 @@ test("matchTestSeries finds the exam's mock test page from its key", async () =>
   assert.equal(matchTestSeries("upsc-cse-2026", groups), null);
   assert.equal(matchTestSeries("", groups), null);
 });
+
+test("clusterKeyFor prefers the saved examKey and falls back to the title", async () => {
+  const { clusterKeyFor } = await import("../../src/lib/exam-key.ts");
+  assert.deepEqual(clusterKeyFor({ examKey: "ssc-chsl-2026", title: "Anything" }), { key: "ssc-chsl-2026", saved: true });
+  assert.deepEqual(clusterKeyFor({ examKey: "", title: "SSC CGL Tier 1 Admit Card 2026 Out" }), { key: "ssc-cgl-tier-1-2026", saved: false });
+  assert.deepEqual(clusterKeyFor({ title: "RRB Station Master Recruitment 2026 (CEN 08/2026 — 1,265 Vacancies)" }), {
+    key: "rrb-station-master-2026",
+    saved: false,
+  });
+  assert.equal(clusterKeyFor({ title: "" }), null);
+});
+
+test("a title-suggested key finds the exam's mock test page", async () => {
+  const { clusterKeyFor, matchTestSeries } = await import("../../src/lib/exam-key.ts");
+  const groups = [
+    { name: "SSC", slug: "ssc-exams", subcategories: [{ name: "SSC CGL", slug: "ssc-cgl", count: 20 }] },
+    { name: "Railways", slug: "railways-exams", subcategories: [{ name: "RRB Station Master", slug: "rrb-station-master", count: 20 }] },
+  ];
+  const k1 = clusterKeyFor({ title: "SSC CGL Tier 1 Admit Card 2026 Out" })!;
+  assert.equal(matchTestSeries(k1.key, groups)?.href, "/test-series/ssc-exams/ssc-cgl");
+  const k2 = clusterKeyFor({ title: "RRB Station Master Recruitment 2026 (CEN 08/2026 — 1,265 Vacancies)" })!;
+  assert.equal(matchTestSeries(k2.key, groups)?.href, "/test-series/railways-exams/rrb-station-master");
+  const k3 = clusterKeyFor({ title: "Gujarat Police Lokrakshak Recruitment 2026" })!;
+  assert.equal(matchTestSeries(k3.key, groups), null);
+});
