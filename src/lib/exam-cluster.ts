@@ -6,7 +6,7 @@ import { MODELS, PUBLIC_FILTER, type RelatedLink } from "@/lib/content";
 import { getCategoryGroups } from "@/lib/quizzes";
 import { withoutRedirectedPosts } from "@/lib/live-redirects";
 import { CONSOLIDATED_TEST_SERIES_SOURCES } from "@/lib/test-series-seo";
-import { examKeyLabel, examKeyRegexSource, isValidExamKey, matchTestSeries } from "@/lib/exam-key";
+import { clusterKeyFor, examKeyLabel, examKeyRegexSource, matchTestSeries } from "@/lib/exam-key";
 import { detailPath, type Section } from "@/lib/slug";
 
 export type ExamCluster = {
@@ -32,15 +32,21 @@ async function postsMatching(filter: Record<string, unknown>, excludeId?: string
   return found.flat();
 }
 
-/** "More on <exam>" for a post page: other posts with the same examKey (all sections) and the matching mock test. */
-export const getExamCluster = cache(async (doc: { _id: unknown; examKey?: string }): Promise<ExamCluster | null> => {
-  const key = doc.examKey?.trim();
-  if (!isValidExamKey(key)) return null;
+/**
+ * "More on <exam>" for a post page: other posts with the same examKey (all sections) and the matching mock test.
+ * A post without an examKey still gets its mock test, found from a key suggested from its title.
+ */
+export const getExamCluster = cache(async (doc: { _id: unknown; examKey?: string; title?: string }): Promise<ExamCluster | null> => {
+  const found = clusterKeyFor(doc);
+  if (!found) return null;
   try {
-    const [posts, groups] = await Promise.all([postsMatching({ examKey: key }, String(doc._id)), getCategoryGroups()]);
-    const testSeries = matchTestSeries(key, groups, CONSOLIDATED_TEST_SERIES_SOURCES);
+    const [posts, groups] = await Promise.all([
+      found.saved ? postsMatching({ examKey: found.key }, String(doc._id)) : Promise.resolve([]),
+      getCategoryGroups(),
+    ]);
+    const testSeries = matchTestSeries(found.key, groups, CONSOLIDATED_TEST_SERIES_SOURCES);
     if (!posts.length && !testSeries) return null;
-    return { name: examKeyLabel(key!), posts, testSeries };
+    return { name: found.saved ? examKeyLabel(found.key) : testSeries!.name, posts, testSeries };
   } catch (error) {
     console.error("getExamCluster failed", error);
     return null;
