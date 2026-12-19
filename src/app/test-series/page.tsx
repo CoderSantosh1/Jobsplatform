@@ -6,6 +6,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import { QuizUserBar } from "@/components/quiz/QuizClientBits";
 import { categoryHref, getCategoryGroups } from "@/lib/quizzes";
 import { SITE_URL, pageMetadata } from "@/lib/seo";
+import { listedSubcategories } from "@/lib/test-series-seo";
 
 export const revalidate = 3600;
 
@@ -20,7 +21,10 @@ export const metadata = pageMetadata({
 
 /** Directory of every test series (category → exams). /quizzes shows the newest tests instead. */
 export default async function TestSeriesIndexPage() {
-  const groups = [...(await getCategoryGroups())].sort((a, b) => a.name.localeCompare(b.name, "en"));
+  const groups = [...(await getCategoryGroups())]
+    // Merged (redirected) exam pages are not linked from the directory.
+    .map((g) => ({ ...g, subcategories: listedSubcategories(g.slug, g.subcategories) }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
   const totalTests = groups.reduce((n, g) => n + g.count, 0);
   const totalExams = groups.reduce((n, g) => n + Math.max(g.subcategories.length, 1), 0);
   const letters = [...new Set(groups.map((g) => g.name.charAt(0).toUpperCase()).filter((c) => /[A-Z]/.test(c)))];
