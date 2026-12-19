@@ -3,6 +3,7 @@
 import snapshot from "./admin-data/test-series-audit.json";
 import searchTraffic from "./admin-data/test-series-search-traffic.json";
 import { isTestSeriesIndexable, type AuditRow } from "./admin-seo-rules";
+import { withoutMergedSubcategories } from "./test-series-listing";
 
 type SnapshotRow = AuditRow;
 
@@ -30,6 +31,14 @@ export const CONSOLIDATED_TEST_SERIES_REDIRECTS: {
 export const CONSOLIDATED_TEST_SERIES_SOURCES = new Set<string>(
   CONSOLIDATED_TEST_SERIES_REDIRECTS.map((r) => r.source),
 );
+
+/**
+ * The exams of a category that list pages should link to: merged (redirected) exam pages are left out, so the
+ * directory and category pages do not link to URLs that only 308-redirect elsewhere.
+ */
+export function listedSubcategories<T extends { slug: string }>(categorySlug: string, subcategories: T[]): T[] {
+  return withoutMergedSubcategories(categorySlug, subcategories, CONSOLIDATED_TEST_SERIES_SOURCES);
+}
 
 /**
  * Exam pages that already get search visitors (test-series-search-traffic.json, from GA). They stay indexable unless

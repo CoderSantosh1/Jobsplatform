@@ -10,6 +10,7 @@ import ExamUpdates from "@/components/quiz/ExamUpdates";
 import { findCategory, findQuizzes } from "@/lib/quizzes";
 import { searchPosts } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
+import { listedSubcategories } from "@/lib/test-series-seo";
 
 export const revalidate = 3600;
 export async function generateStaticParams() {
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category: c } = found;
   return pageMetadata({
     title: `${c.name} Test Series 2026 – ${c.count} Free Mock Tests`,
-    description: `Free ${c.name} mock tests online: ${c.subcategories
+    description: `Free ${c.name} mock tests online: ${listedSubcategories(c.slug, c.subcategories)
       .slice(0, 5)
       .map((s) => s.name)
       .join(", ")} and more. Timed tests with score and answers.`,
@@ -40,6 +41,7 @@ export default async function CategoryPage({ params }: Props) {
   const c = found.category;
   // A category with a single exam would duplicate that exam's page; send visitors and Google there.
   if (c.subcategories.length === 1) permanentRedirect(`/test-series/${c.slug}/${c.subcategories[0].slug}`);
+  const exams = listedSubcategories(c.slug, c.subcategories);
   const [quizzes, posts] = await Promise.all([findQuizzes({ category: c.name }, 24), searchPosts(c.name, 4)]);
 
   return (
@@ -55,11 +57,11 @@ export default async function CategoryPage({ params }: Props) {
           all of its tests and sample questions.
         </p>
 
-        {c.subcategories.length > 0 && (
+        {exams.length > 0 && (
           <section className="mt-6">
             <h2 className="text-xl font-bold text-amber-900 mb-3">{c.name} Exams</h2>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {c.subcategories.map((s) => (
+              {exams.map((s) => (
                 <li key={s.slug}>
                   <Link
                     href={`/test-series/${c.slug}/${s.slug}`}
