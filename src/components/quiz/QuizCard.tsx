@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { Award, Clock, ListChecks } from "lucide-react";
 import { QuizCardAction } from "./QuizClientBits";
 import type { QuizSummary } from "@/lib/quizzes";

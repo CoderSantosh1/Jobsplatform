@@ -1,3 +1,4 @@
+import { refreshPostPages } from "@/lib/refresh-pages";
 import { NextResponse } from 'next/server';
 import { notifyPostChanged } from "@/lib/indexnow";
 import { idFromParam } from '@/lib/slug';
@@ -111,6 +112,7 @@ export async function DELETE(
     }
 
     const job = await Job.findByIdAndDelete(jobId);
+    if (job) refreshPostPages("jobs", job);
 
     if (!job) {
       return NextResponse.json(

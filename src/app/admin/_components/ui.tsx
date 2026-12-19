@@ -1,5 +1,5 @@
 // Small admin-only UI pieces, dark shadcn-style (the public site's components/ui are left untouched).
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { LucideIcon } from "lucide-react";
 import { AlertCircle, ArrowUpRight } from "lucide-react";
 

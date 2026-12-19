@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { Trophy, Target, Clock, CheckCircle2, XCircle, ArrowLeft, Brain, LogOut, User, AlertCircle, FileText } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/AppLink"
 import Header from "@/components/Header"
 import Footer from "@/components/Footer"
 import { idFromParam } from "@/lib/slug";

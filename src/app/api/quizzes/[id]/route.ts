@@ -1,3 +1,4 @@
+import { refreshQuizPages } from "@/lib/refresh-pages";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Quiz from "@/lib/models/Quiz";
@@ -101,6 +102,7 @@ export async function PUT(req: any, ctx: any) {
     const updatedQuiz = await Quiz.findById(quiz._id).populate("questions");
     console.log("Quiz before sending response:", updatedQuiz);
     invalidateQuizCache(String(id));
+    refreshQuizPages();
 
     return NextResponse.json(updatedQuiz);
   } catch (error) {
@@ -132,6 +134,7 @@ export async function DELETE(req: any, ctx: any) {
     await QuizAttempt.deleteMany({ quizId: id });
     await quiz.deleteOne();
     invalidateQuizCache(String(id));
+    refreshQuizPages();
 
     return NextResponse.json({ message: "Quiz deleted successfully" });
   } catch (error) {

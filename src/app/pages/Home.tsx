@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import Script from "next/script";
 import { BookOpen, FileText, GraduationCap, Lightbulb, Monitor, Target, type LucideIcon } from "lucide-react";
 import Header from "@/components/Header";

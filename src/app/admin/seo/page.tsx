@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { BarChart3, ClipboardCheck, HeartPulse, Code2, FileSearch, GitBranch, Link2, Map, ShieldOff } from "lucide-react";
 import { ISSUE_LABEL, type ContentIssue } from "@/lib/admin-seo-checks";
 import { Card, ErrorState, PageHeader, Skeleton, StatCard } from "../_components/ui";

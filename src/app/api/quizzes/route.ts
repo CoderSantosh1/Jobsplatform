@@ -1,3 +1,4 @@
+import { refreshQuizPages } from "@/lib/refresh-pages";
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Quiz from '@/lib/models/Quiz';
@@ -27,6 +28,7 @@ export async function PATCH(request: Request) {
   try {
     await connectDB();
     const result = await Quiz.updateMany(target.filter, { $set: { status } });
+    refreshQuizPages();
     return NextResponse.json({ success: true, data: { matched: result.matchedCount, modified: result.modifiedCount, status } });
   } catch (error) {
     console.error('Error updating quiz status:', error);
@@ -67,6 +69,7 @@ export async function POST(request: Request) {
     // Update quiz with question references
     quiz.questions = createdQuestions.map((q: any) => q._id);
     await quiz.save();
+    refreshQuizPages(quiz);
 
     // Populate questions for the response
     const populatedQuiz = await Quiz.findById(quiz._id).populate('questions');

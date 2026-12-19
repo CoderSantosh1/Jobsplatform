@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { Badge, Card, ErrorState, PageHeader, Skeleton, type Tone } from "../_components/ui";
 import { Note, SearchBox, Table, fmtDate, useAdminJson } from "../_components/kit";

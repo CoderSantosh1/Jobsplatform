@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronRight, ChevronsUpDown, ExternalLink, GraduationCap, LogOut, Menu, PanelLeft, Search, X } from "lucide-react";
 import { ADMIN_LOGIN_PATH, ADMIN_TOKEN_KEY } from "@/lib/admin-fetch";

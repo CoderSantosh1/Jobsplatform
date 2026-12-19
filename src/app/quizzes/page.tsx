@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/seo/Breadcrumbs";
@@ -7,7 +7,7 @@ import { QuizUserBar } from "@/components/quiz/QuizClientBits";
 import { categoryHref, findQuizzes, getCategoryGroups } from "@/lib/quizzes";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 600;
+export const revalidate = 3600;
 
 export const metadata = pageMetadata({
   title: "Latest Free Mock Tests 2026 for Govt Exams",

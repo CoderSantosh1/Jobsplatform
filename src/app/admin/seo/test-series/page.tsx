@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useSearchParams } from "next/navigation";
 import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Info, ListChecks, Search } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";

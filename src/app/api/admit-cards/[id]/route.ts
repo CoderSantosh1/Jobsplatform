@@ -1,3 +1,4 @@
+import { refreshPostPages } from "@/lib/refresh-pages";
 import { NextResponse } from 'next/server';
 import { notifyPostChanged } from "@/lib/indexnow";
 import { idFromParam } from '@/lib/slug';
@@ -64,6 +65,7 @@ export async function DELETE(
     }
 
     const admitCard = await AdmitCard.findByIdAndDelete(admitCardId);
+    if (admitCard) refreshPostPages("admit-cards", admitCard);
     
     if (!admitCard) {
       return NextResponse.json(

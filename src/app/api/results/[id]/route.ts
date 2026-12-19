@@ -1,3 +1,4 @@
+import { refreshPostPages } from "@/lib/refresh-pages";
 import { NextResponse } from "next/server";
 import { notifyPostChanged } from "@/lib/indexnow";
 import { idFromParam } from '@/lib/slug';
@@ -88,6 +89,7 @@ export async function DELETE(
     }
 
     const result = await Result.findByIdAndDelete(resultId);
+    if (result) refreshPostPages("results", result);
 
     if (!result) {
       return NextResponse.json(

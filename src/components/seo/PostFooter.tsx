@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import type { RelatedLink } from "@/lib/content";
 import type { TestLink } from "@/lib/exam-links";
 import { SECTION_LABEL } from "@/lib/content";

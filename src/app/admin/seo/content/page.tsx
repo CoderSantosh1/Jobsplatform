@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Download, ExternalLink, Sparkles } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";

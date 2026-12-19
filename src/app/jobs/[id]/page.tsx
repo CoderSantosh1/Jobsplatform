@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import ExamClusterLinks from "@/components/seo/ExamClusterLinks";
 import { getExamCluster } from "@/lib/exam-cluster";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -17,8 +17,8 @@ import { detailSegment } from "@/lib/slug";
 import { SITE_URL, clip, displayDate, formatDate, isBlank, isPastDeadline, parseDate } from "@/lib/seo";
 import { jobPostingJsonLd } from "@/lib/structured-data";
 
-// Pages are built on first request and refreshed every 5 minutes.
-export const revalidate = 300;
+// Pages are built on first request and refreshed hourly, or at once after an admin edit (src/lib/refresh-pages.ts).
+export const revalidate = 3600;
 export async function generateStaticParams() {
   return [];
 }

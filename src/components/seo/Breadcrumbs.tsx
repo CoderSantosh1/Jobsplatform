@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import JsonLd from "./JsonLd";
 import { SITE_URL } from "@/lib/seo";
 

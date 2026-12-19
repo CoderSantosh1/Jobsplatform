@@ -1,7 +1,7 @@
 import SectionList from "@/components/seo/SectionList";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata = pageMetadata({
   title: "Admit Card 2026 – Download Hall Ticket",

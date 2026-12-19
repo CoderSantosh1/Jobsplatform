@@ -3,7 +3,7 @@
 // Admin Quiz Management: quizzes are loaded one page at a time from the server (no question bodies), filtered by
 // category, subcategory, status and search. The category sidebar comes from one small count query.
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ChevronDown, ChevronRight, Folder, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

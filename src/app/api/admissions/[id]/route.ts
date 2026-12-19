@@ -1,3 +1,4 @@
+import { refreshPostPages } from "@/lib/refresh-pages";
 import { NextResponse } from 'next/server';
 import { notifyPostChanged } from "@/lib/indexnow";
 import { idFromParam } from '@/lib/slug';
@@ -95,6 +96,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     }
 
     const deletedAdmission = await Admission.findByIdAndDelete(admissionId);
+    if (deletedAdmission) refreshPostPages("admissions", deletedAdmission);
 
     if (!deletedAdmission) {
       return NextResponse.json(

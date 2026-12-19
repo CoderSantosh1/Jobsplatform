@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import SimpleDetail from "@/components/seo/SimpleDetail";
 import { detailMetadata } from "@/lib/seo-server";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 export async function generateStaticParams() {
   return [];
 }

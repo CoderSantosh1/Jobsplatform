@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -29,7 +29,7 @@ import {
   stageTotals,
 } from "@/lib/test-series-content";
 
-export const revalidate = 600;
+export const revalidate = 3600;
 export async function generateStaticParams() {
   return [];
 }

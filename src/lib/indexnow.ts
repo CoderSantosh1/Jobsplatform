@@ -6,6 +6,7 @@
 import { after } from "next/server";
 import { isPublicDoc } from "@/lib/content";
 import { SITE_URL } from "@/lib/seo";
+import { refreshPostPages } from "@/lib/refresh-pages";
 import { detailPath, type Section } from "@/lib/slug";
 
 export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
@@ -45,10 +46,12 @@ export async function submitToIndexNow(urls: string[]): Promise<number | null> {
 }
 
 /**
- * Call from an admin create/update handler after a successful save. Public posts only (drafts are skipped).
+ * Call from an admin create/update handler after a successful save. Refreshes the cached pages of the post (also for
+ * drafts, so an unpublished post leaves the lists), then tells IndexNow about public posts.
  * The request to IndexNow runs after the response is sent, so the save is never slowed down or failed by it.
  */
 export function notifyPostChanged(section: Section, doc: unknown): void {
+  refreshPostPages(section, doc);
   try {
     const d = doc as { _id?: unknown; title?: string; status?: unknown } | null;
     if (!d?._id || !d.title || !isPublicDoc(section, d) || !indexNowKey()) return;

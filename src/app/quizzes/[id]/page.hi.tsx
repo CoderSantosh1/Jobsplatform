@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle, Clock, CheckCircle2, Flag, ArrowRight, Zap, Star, Hexagon, Brain, ArrowLeft, User } from 'lucide-react';
-import Link from "next/link"
+import Link from "@/components/AppLink"
 import AuthModal from '@/components/AuthModal';
 import ConfirmationModal from "../../../components/ui/ConfirmationModal"
 import { title } from 'process';

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { Library } from "lucide-react";
 import { Badge, Card, ErrorState, PageHeader, Skeleton } from "../_components/ui";
 import { Note, Pager, SearchBox, SelectBox, Table, useAdminJson } from "../_components/kit";

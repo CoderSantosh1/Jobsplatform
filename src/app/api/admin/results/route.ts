@@ -1,3 +1,4 @@
+import { refreshPostPages } from "@/lib/refresh-pages";
 import { NextResponse } from 'next/server';
 import { notifyPostChanged } from "@/lib/indexnow";
 import { connectToDatabase } from '@/lib/db';
@@ -130,7 +131,7 @@ export async function DELETE(request: Request) {
     const resultId = url.pathname.split('/').pop();
 
     await connectToDatabase();
-    await Result.findByIdAndDelete(resultId);
+    refreshPostPages("results", await Result.findByIdAndDelete(resultId));
 
     return NextResponse.json(
       { success: true, message: 'Result deleted successfully' }

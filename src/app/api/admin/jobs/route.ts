@@ -1,3 +1,4 @@
+import { refreshPostPages } from "@/lib/refresh-pages";
 import { NextResponse } from 'next/server';
 import { notifyPostChanged } from "@/lib/indexnow";
 import { connectToDatabase } from '@/lib/db';
@@ -98,7 +99,7 @@ export async function DELETE(request: Request) {
       );
     }
 
-    await Job.findByIdAndDelete(jobId);
+    refreshPostPages("jobs", await Job.findByIdAndDelete(jobId));
 
     return NextResponse.json(
       { success: true, message: 'Job deleted successfully' }

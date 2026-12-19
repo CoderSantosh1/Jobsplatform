@@ -2,7 +2,7 @@ import Home from "./pages/Home";
 import { pageMetadata } from "@/lib/seo";
 
 // Serve the home page from cache and rebuild it at most every 5 minutes.
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata = pageMetadata({
   title: "Sarkari Results Now: Sarkari Result, Govt Jobs, Admit Card",

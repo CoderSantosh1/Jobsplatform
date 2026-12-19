@@ -3,7 +3,7 @@ import { logoutUser } from "@/lib/auth-session"
 
 import type React from "react"
 import { useCallback, useEffect, useRef, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/AppLink"
 import { toast } from "sonner"
 import {
   ArrowRight,

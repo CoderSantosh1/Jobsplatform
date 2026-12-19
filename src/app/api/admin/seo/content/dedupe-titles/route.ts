@@ -1,3 +1,5 @@
+import { refreshPostPages } from "@/lib/refresh-pages";
+import type { Section } from "@/lib/slug";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
 import { connectToDatabase } from "@/lib/db";
@@ -59,6 +61,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, error: `Invalid update payload for ${item.id}` }, { status: 400 });
       }
       const doc = await model.findByIdAndUpdate(item.id, { $set: { title: cleanTitle } }, { new: true }).select("_id title").lean();
+      if (doc) refreshPostPages(item.section as Section, doc);
       if (doc) updated.push({ id: String((doc as { _id: unknown })._id), section: item.section, title: cleanTitle });
     }
     return NextResponse.json({ success: true, data: { updatedCount: updated.length, updated } });

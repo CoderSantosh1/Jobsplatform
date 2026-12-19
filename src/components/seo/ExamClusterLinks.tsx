@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { SECTION_LABEL } from "@/lib/content";
 import type { ExamCluster } from "@/lib/exam-cluster";
 

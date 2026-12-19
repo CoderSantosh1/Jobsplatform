@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import SendPushButton from './SendPushButton';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import AnswerKeyForm from './AnswerKeyForm';
 import { adminFetch } from '@/lib/admin-fetch';
 

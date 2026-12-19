@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -19,7 +19,7 @@ import JsonLd from "@/components/seo/JsonLd";
 // Generate exam pages on first request so database-backed content and metadata do not
 // require a live MongoDB connection during every production build. ISR is retained.
 export const dynamicParams = true;
-export const revalidate = 600;
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return [];

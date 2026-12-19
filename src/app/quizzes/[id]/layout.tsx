@@ -6,7 +6,7 @@ import { SITE_NAME, SITE_URL, clip } from "@/lib/seo";
 import { idFromParam, quizPath, testSeriesPath } from "@/lib/slug";
 
 // Quiz shells are the same for everyone: cache them at the CDN and rebuild every 10 minutes.
-export const revalidate = 600;
+export const revalidate = 3600;
 export async function generateStaticParams() {
   return [];
 }
