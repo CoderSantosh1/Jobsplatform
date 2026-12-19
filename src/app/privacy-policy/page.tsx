@@ -70,7 +70,7 @@ export default function PrivacyPolicyPage() {
 
       <h2>Analytics</h2>
       <p>
-        We use Google Analytics and Vercel Analytics to measure visits and page performance. These tools
+        We use Google Analytics, Ahrefs Web Analytics and Vercel Analytics to measure visits and page performance. These tools
         collect anonymous usage data. You can opt out of Google Analytics with the{" "}
         <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">
           Google Analytics opt-out add-on

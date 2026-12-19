@@ -10,6 +10,7 @@ import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_SHORT, SITE_URL } from "@/lib/seo";
 import JsonLd from "@/components/seo/JsonLd";
 import AdSenseScript from "@/components/AdSenseScript";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
+import AhrefsAnalytics from "@/components/AhrefsAnalytics";
 
 const SITE_SCHEMA = [
   {
@@ -92,6 +93,8 @@ export default function RootLayout({
         <AdSenseScript />
         {/* Google Analytics on public pages only (admin visits are not counted) */}
         <GoogleAnalytics />
+        {/* Ahrefs Web Analytics, same rules as Google Analytics */}
+        <AhrefsAnalytics />
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
