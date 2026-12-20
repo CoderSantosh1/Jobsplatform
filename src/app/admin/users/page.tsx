@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { ShieldCheck, UserRound, Users } from "lucide-react";
 import { Badge, Card, ErrorState, PageHeader, Skeleton, StatCard } from "../_components/ui";
 import { Note, Table, fmtDate, useAdminJson } from "../_components/kit";
+import { DetailPanel, Fields, Students } from "./_details";
 
 type Data = {
   loginAdmin: { email: string; source: string };
@@ -13,6 +15,31 @@ type Data = {
 
 export default function AdminUsers() {
   const { data, error, loading, reload } = useAdminJson<Data>("/api/admin/users");
+  const [admin, setAdmin] = useState<{ email: string; rows: [string, React.ReactNode][] } | null>(null);
+
+  const openLoginAdmin = (d: Data) =>
+    setAdmin({
+      email: d.loginAdmin.email,
+      rows: [
+        ["Email", d.loginAdmin.email],
+        ["Role", "Administrator"],
+        ["Source", d.loginAdmin.source],
+        ["Can sign in", "Yes"],
+      ],
+    });
+  const openStored = (a: Data["stored"][number]) =>
+    setAdmin({
+      email: a.email,
+      rows: [
+        ["Email", a.email],
+        ["Name", a.name],
+        ["Role", a.role],
+        ["Source", "Database record"],
+        ["Created", fmtDate(a.createdAt)],
+        ["Can sign in", a.canLogIn ? "Yes" : "No (not used by sign-in)"],
+        ["Record ID", a.id],
+      ],
+    });
 
   return (
     <>
@@ -32,9 +59,11 @@ export default function AdminUsers() {
           </div>
           <Card title="Admin accounts">
             <Table head={["Email", "Name", "Role", "Source", "Can sign in"]}>
-              <tr>
+              <tr onClick={() => openLoginAdmin(data)} className="cursor-pointer hover:bg-slate-50">
                 <td className="px-5 py-3 font-medium text-slate-900">
-                  {data.loginAdmin.email}
+                  <button type="button" className="mr-2 text-left hover:underline">
+                    {data.loginAdmin.email}
+                  </button>
                   {data.loginAdmin.email.toLowerCase() === data.currentEmail.toLowerCase() && <Badge tone="indigo">you</Badge>}
                 </td>
                 <td className="px-5 py-3 text-slate-500">—</td>
@@ -47,8 +76,12 @@ export default function AdminUsers() {
                 </td>
               </tr>
               {data.stored.map((a) => (
-                <tr key={a.id}>
-                  <td className="px-5 py-3 text-slate-900">{a.email}</td>
+                <tr key={a.id} onClick={() => openStored(a)} className="cursor-pointer hover:bg-slate-50">
+                  <td className="px-5 py-3 text-slate-900">
+                    <button type="button" className="text-left hover:underline">
+                      {a.email}
+                    </button>
+                  </td>
                   <td className="px-5 py-3 text-slate-600">{a.name}</td>
                   <td className="px-5 py-3">
                     <Badge>{a.role}</Badge>
@@ -59,7 +92,13 @@ export default function AdminUsers() {
               ))}
             </Table>
           </Card>
+          <Students />
         </div>
+      )}
+      {admin && (
+        <DetailPanel title={admin.email} onClose={() => setAdmin(null)}>
+          <Fields rows={admin.rows} />
+        </DetailPanel>
       )}
     </>
   );
