@@ -16,6 +16,7 @@ type Data = {
 export default function AdminUsers() {
   const { data, error, loading, reload } = useAdminJson<Data>("/api/admin/users");
   const [admin, setAdmin] = useState<{ email: string; rows: [string, React.ReactNode][] } | null>(null);
+  const [view, setView] = useState<"admins" | "students">("admins");
 
   const openLoginAdmin = (d: Data) =>
     setAdmin({
@@ -53,46 +54,49 @@ export default function AdminUsers() {
       {data && (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-3">
-            <StatCard label="Admins who can sign in" value={1} icon={ShieldCheck} />
-            <StatCard label="Student accounts" value={data.siteUsers.total.toLocaleString("en-IN")} icon={Users} tone="blue" />
+            <StatCard label="Admins who can sign in" value={1} icon={ShieldCheck} onClick={() => setView("admins")} active={view === "admins"} />
+            <StatCard label="Student accounts" value={data.siteUsers.total.toLocaleString("en-IN")} icon={Users} tone="blue" onClick={() => setView("students")} active={view === "students"} />
             <StatCard label="New students (30 days)" value={data.siteUsers.last30Days.toLocaleString("en-IN")} icon={UserRound} tone="emerald" />
           </div>
-          <Card title="Admin accounts">
-            <Table head={["Email", "Name", "Role", "Source", "Can sign in"]}>
-              <tr onClick={() => openLoginAdmin(data)} className="cursor-pointer hover:bg-slate-50">
-                <td className="px-5 py-3 font-medium text-slate-900">
-                  <button type="button" className="mr-2 text-left hover:underline">
-                    {data.loginAdmin.email}
-                  </button>
-                  {data.loginAdmin.email.toLowerCase() === data.currentEmail.toLowerCase() && <Badge tone="indigo">you</Badge>}
-                </td>
-                <td className="px-5 py-3 text-slate-500">—</td>
-                <td className="px-5 py-3">
-                  <Badge tone="violet">Administrator</Badge>
-                </td>
-                <td className="px-5 py-3 text-slate-600">{data.loginAdmin.source}</td>
-                <td className="px-5 py-3">
-                  <Badge tone="emerald">yes</Badge>
-                </td>
-              </tr>
-              {data.stored.map((a) => (
-                <tr key={a.id} onClick={() => openStored(a)} className="cursor-pointer hover:bg-slate-50">
-                  <td className="px-5 py-3 text-slate-900">
-                    <button type="button" className="text-left hover:underline">
-                      {a.email}
+          {view === "admins" ? (
+            <Card title="Admin accounts">
+              <Table head={["Email", "Name", "Role", "Source", "Can sign in"]}>
+                <tr onClick={() => openLoginAdmin(data)} className="cursor-pointer hover:bg-slate-50">
+                  <td className="px-5 py-3 font-medium text-slate-900">
+                    <button type="button" className="mr-2 text-left hover:underline">
+                      {data.loginAdmin.email}
                     </button>
+                    {data.loginAdmin.email.toLowerCase() === data.currentEmail.toLowerCase() && <Badge tone="indigo">you</Badge>}
                   </td>
-                  <td className="px-5 py-3 text-slate-600">{a.name}</td>
+                  <td className="px-5 py-3 text-slate-500">—</td>
                   <td className="px-5 py-3">
-                    <Badge>{a.role}</Badge>
+                    <Badge tone="violet">Administrator</Badge>
                   </td>
-                  <td className="px-5 py-3 text-slate-600">Database record · {fmtDate(a.createdAt)}</td>
-                  <td className="px-5 py-3">{a.canLogIn ? <Badge tone="emerald">yes</Badge> : <Badge tone="slate">no (not used by sign-in)</Badge>}</td>
+                  <td className="px-5 py-3 text-slate-600">{data.loginAdmin.source}</td>
+                  <td className="px-5 py-3">
+                    <Badge tone="emerald">yes</Badge>
+                  </td>
                 </tr>
-              ))}
-            </Table>
-          </Card>
-          <Students />
+                {data.stored.map((a) => (
+                  <tr key={a.id} onClick={() => openStored(a)} className="cursor-pointer hover:bg-slate-50">
+                    <td className="px-5 py-3 text-slate-900">
+                      <button type="button" className="text-left hover:underline">
+                        {a.email}
+                      </button>
+                    </td>
+                    <td className="px-5 py-3 text-slate-600">{a.name}</td>
+                    <td className="px-5 py-3">
+                      <Badge>{a.role}</Badge>
+                    </td>
+                    <td className="px-5 py-3 text-slate-600">Database record · {fmtDate(a.createdAt)}</td>
+                    <td className="px-5 py-3">{a.canLogIn ? <Badge tone="emerald">yes</Badge> : <Badge tone="slate">no (not used by sign-in)</Badge>}</td>
+                  </tr>
+                ))}
+              </Table>
+            </Card>
+          ) : (
+            <Students />
+          )}
         </div>
       )}
       {admin && (

@@ -59,13 +59,16 @@ const TONES = {
 } as const;
 export type Tone = keyof typeof TONES;
 
-export function StatCard({ label, value, hint, icon: Icon, tone = "indigo", href }: {
+export function StatCard({ label, value, hint, icon: Icon, tone = "indigo", href, onClick, active }: {
   label: string;
   value: React.ReactNode;
   hint?: string;
   icon: LucideIcon;
   tone?: Tone;
   href?: string;
+  /** Makes the card a button, e.g. to switch what is shown below it. */
+  onClick?: () => void;
+  active?: boolean;
 }) {
   const body = (
     <>
@@ -81,6 +84,13 @@ export function StatCard({ label, value, hint, icon: Icon, tone = "indigo", href
     </>
   );
   const cls = "group flex items-start gap-4 rounded-xl border border-neutral-800 bg-neutral-900/50 p-5";
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} aria-pressed={active} className={`${cls} w-full text-left transition-colors hover:bg-neutral-900 ${active ? "border-neutral-400" : "hover:border-neutral-700"}`}>
+        {body}
+      </button>
+    );
+  }
   return href ? (
     <Link href={href} className={`${cls} transition-colors hover:border-neutral-700 hover:bg-neutral-900`}>
       {body}
