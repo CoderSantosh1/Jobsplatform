@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { verifyAdminAuthorization } from "@/lib/admin-auth";
 import { connectToDatabase } from "@/lib/db";
 import Admin from "@/lib/models/admin";
@@ -17,10 +18,15 @@ export async function GET(request: Request) {
   if (!auth.ok) return NextResponse.json({ success: false, error: auth.error }, { status: auth.status });
   try {
     await connectToDatabase();
-    const [stored, siteUsers, recentUsers] = await Promise.all([
+    // Students are in two places: Google / email accounts (`authusers`) and the older mobile accounts (`users`).
+    const mobileUsers = mongoose.connection.db!.collection("users");
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const [stored, emailTotal, emailRecent, mobileTotal, mobileRecent] = await Promise.all([
       Admin.find().select("email name role createdAt").lean(),
       AuthUser.estimatedDocumentCount(),
-      AuthUser.countDocuments({ createdAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } }),
+      AuthUser.countDocuments({ createdAt: { $gte: since } }),
+      mobileUsers.estimatedDocumentCount(),
+      mobileUsers.countDocuments({ createdAt: { $gte: since } }),
     ]);
     return NextResponse.json({
       success: true,
@@ -35,7 +41,7 @@ export async function GET(request: Request) {
           createdAt: a.createdAt ?? null,
           canLogIn: a.email.toLowerCase() === (process.env.ADMIN_EMAIL ?? "").toLowerCase(),
         })),
-        siteUsers: { total: siteUsers, last30Days: recentUsers },
+        siteUsers: { total: emailTotal + mobileTotal, email: emailTotal, mobile: mobileTotal, last30Days: emailRecent + mobileRecent },
       },
     });
   } catch (error) {

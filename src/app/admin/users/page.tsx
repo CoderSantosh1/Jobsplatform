@@ -10,7 +10,7 @@ type Data = {
   loginAdmin: { email: string; source: string };
   currentEmail: string;
   stored: { id: string; email: string; name: string; role: string; createdAt: string | null; canLogIn: boolean }[];
-  siteUsers: { total: number; last30Days: number };
+  siteUsers: { total: number; email: number; mobile: number; last30Days: number };
 };
 
 export default function AdminUsers() {
@@ -55,7 +55,7 @@ export default function AdminUsers() {
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-3">
             <StatCard label="Admins who can sign in" value={1} icon={ShieldCheck} onClick={() => setView("admins")} active={view === "admins"} />
-            <StatCard label="Student accounts" value={data.siteUsers.total.toLocaleString("en-IN")} icon={Users} tone="blue" onClick={() => setView("students")} active={view === "students"} />
+            <StatCard label="Student accounts" value={data.siteUsers.total.toLocaleString("en-IN")} hint={`Email: ${data.siteUsers.email.toLocaleString("en-IN")} · Mobile: ${data.siteUsers.mobile.toLocaleString("en-IN")}`} icon={Users} tone="blue" onClick={() => setView("students")} active={view === "students"} />
             <StatCard label="New students (30 days)" value={data.siteUsers.last30Days.toLocaleString("en-IN")} icon={UserRound} tone="emerald" />
           </div>
           {view === "admins" ? (
