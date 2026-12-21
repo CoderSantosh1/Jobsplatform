@@ -16,6 +16,7 @@ import { detailMetadata } from "@/lib/seo-server";
 import { detailSegment } from "@/lib/slug";
 import { SITE_URL, clip, displayDate, formatDate, isBlank, isPastDeadline, parseDate } from "@/lib/seo";
 import { jobPostingJsonLd } from "@/lib/structured-data";
+import InArticleAd from "@/components/InArticleAd";
 
 // Pages are built on first request and refreshed hourly, or at once after an admin edit (src/lib/refresh-pages.ts).
 // Admin saves refresh this page on demand (src/lib/refresh-pages.ts), so a daily expiry keeps ISR writes low.
@@ -302,6 +303,7 @@ export default async function JobDetailPage({ params }: Props) {
           )}
 
           <ExamClusterLinks cluster={cluster} />
+          <InArticleAd />
           <PostFooter
             updatedAt={job.updatedAt ?? job.createdAt}
             officialUrl={officialSite}
