@@ -12,6 +12,7 @@ import { postRedirectTarget } from "@/lib/live-redirects";
 import { getTestLinks } from "@/lib/quizzes";
 import { detailSegment, type Section } from "@/lib/slug";
 import { SITE_URL, clip, displayDate, isBlank } from "@/lib/seo";
+import InArticleAd from "@/components/InArticleAd";
 
 type SimpleSection = Exclude<Section, "jobs" | "results">;
 
@@ -163,6 +164,7 @@ export default async function SimpleDetail({ section, param }: { section: Simple
           )}
 
           <ExamClusterLinks cluster={cluster} />
+          <InArticleAd />
           <PostFooter
             updatedAt={doc.updatedAt ?? doc.postedDate ?? doc.createdAt}
             officialUrl={hasLink ? link : undefined}

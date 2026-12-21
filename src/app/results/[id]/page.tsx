@@ -14,6 +14,7 @@ import { getTestLinks } from "@/lib/quizzes";
 import { detailMetadata } from "@/lib/seo-server";
 import { detailSegment } from "@/lib/slug";
 import { SITE_URL, clip, displayDate, isBlank } from "@/lib/seo";
+import InArticleAd from "@/components/InArticleAd";
 
 // Admin saves refresh this page on demand (src/lib/refresh-pages.ts), so a daily expiry keeps ISR writes low.
 export const revalidate = 86400;
@@ -138,6 +139,7 @@ export default async function ResultDetailPage({ params }: Props) {
           )}
 
           <ExamClusterLinks cluster={cluster} />
+          <InArticleAd />
           <PostFooter
             updatedAt={result.updatedAt ?? result.createdAt}
             officialUrl={official}
