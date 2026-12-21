@@ -12,7 +12,8 @@ import { searchPosts } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 import { listedSubcategories } from "@/lib/test-series-seo";
 
-export const revalidate = 3600;
+// Admin saves refresh this page on demand (src/lib/refresh-pages.ts), so a daily expiry keeps ISR writes low.
+export const revalidate = 86400;
 export async function generateStaticParams() {
   return [];
 }

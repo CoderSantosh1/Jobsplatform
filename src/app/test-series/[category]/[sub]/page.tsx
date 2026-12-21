@@ -29,7 +29,8 @@ import {
   stageTotals,
 } from "@/lib/test-series-content";
 
-export const revalidate = 3600;
+// Admin saves refresh this page on demand (src/lib/refresh-pages.ts), so a daily expiry keeps ISR writes low.
+export const revalidate = 86400;
 export async function generateStaticParams() {
   return [];
 }

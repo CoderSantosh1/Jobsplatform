@@ -19,7 +19,8 @@ import JsonLd from "@/components/seo/JsonLd";
 // Generate exam pages on first request so database-backed content and metadata do not
 // require a live MongoDB connection during every production build. ISR is retained.
 export const dynamicParams = true;
-export const revalidate = 3600;
+// Lists the latest posts for the exam, which no admin save refreshes, so it expires every 6 hours.
+export const revalidate = 21600;
 
 export function generateStaticParams() {
   return [];
