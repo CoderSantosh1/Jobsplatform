@@ -168,6 +168,7 @@ export default async function JobDetailPage({ params }: Props) {
           )}
 
           {!isBlank(job.description) && <p className="mt-4 text-gray-800 whitespace-pre-line">{job.description}</p>}
+          <InArticleAd />
 
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             <section className="border border-blue-700 p-4">

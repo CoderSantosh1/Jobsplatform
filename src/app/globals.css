@@ -182,3 +182,12 @@
       twinkle var(--twinkle-dur, 3s) ease-in-out infinite;
   }
 }
+
+/* AdSense marks units it chose not to fill (data-ad-status="unfilled" / "unfill-optimized"). Collapse those boxes
+   instead of leaving an empty 280px gap; this is the CSS Google recommends for unfilled units. */
+ins.adsbygoogle[data-ad-status^="unfill"] {
+  display: none !important;
+}
+.in-article-ad:has(ins.adsbygoogle[data-ad-status^="unfill"]) {
+  display: none !important;
+}

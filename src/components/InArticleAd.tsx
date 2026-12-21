@@ -26,7 +26,7 @@ export default function InArticleAd() {
   }, []);
 
   return (
-    <div className="my-6 flex min-h-[280px] w-full items-center justify-center" aria-label="Advertisement">
+    <div className="in-article-ad my-6 flex min-h-[280px] w-full items-center justify-center" aria-label="Advertisement">
       <ins
         className="adsbygoogle"
         style={{ display: "block", width: "100%", minHeight: 280 }}

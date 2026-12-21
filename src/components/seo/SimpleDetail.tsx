@@ -128,6 +128,7 @@ export default async function SimpleDetail({ section, param }: { section: Simple
           )}
 
           {!isBlank(body) && <div className="mt-4 text-gray-800 whitespace-pre-line">{body}</div>}
+          <InArticleAd />
 
           {requirements.length > 0 && (
             <section className="mt-5">

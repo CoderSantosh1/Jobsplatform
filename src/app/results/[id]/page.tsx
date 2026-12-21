@@ -99,6 +99,7 @@ export default async function ResultDetailPage({ params }: Props) {
           {!isBlank(result.description) && (
             <p className="mt-4 text-gray-800 whitespace-pre-line">{result.description}</p>
           )}
+          <InArticleAd />
 
           <section className="mt-5">
             <h2 className="text-lg font-bold text-red-800 mb-2">How to Check {shortTitle}</h2>
