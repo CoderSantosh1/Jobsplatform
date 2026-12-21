@@ -47,6 +47,13 @@ const nextConfig = {
         destination: '/',
         permanent: true,
       },
+      // The quiz instructions page was removed (tests open directly). Redirecting here, before routing, means old
+      // links no longer render a page and write it to the ISR cache on every crawl.
+      {
+        source: '/quizzes/:id/instructions',
+        destination: '/quizzes/:id',
+        permanent: true,
+      },
       // Consolidated overlapping test-series pages (from test-series SEO audit)
       {
         source: '/test-series/police/bpsc-aedo',

@@ -5,11 +5,10 @@ import { detailMetadata, getQuizMeta, quizExists } from "@/lib/seo-server";
 import { SITE_NAME, SITE_URL, clip } from "@/lib/seo";
 import { idFromParam, quizPath, testSeriesPath } from "@/lib/slug";
 
-// Quiz shells are the same for everyone: cache them at the CDN and rebuild every 10 minutes.
-export const revalidate = 3600;
-export async function generateStaticParams() {
-  return [];
-}
+// Rendered per request, not stored in the ISR cache. There are thousands of quiz URLs and crawlers open most of
+// them once, so caching wrote ~1,400 ISR entries per 12 hours that were almost never read again (Vercel ISR usage,
+// 21 Dec 2026). The render does the same small Mongo lookups either way.
+export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
 

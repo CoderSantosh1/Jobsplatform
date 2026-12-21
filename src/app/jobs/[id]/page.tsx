@@ -18,7 +18,8 @@ import { SITE_URL, clip, displayDate, formatDate, isBlank, isPastDeadline, parse
 import { jobPostingJsonLd } from "@/lib/structured-data";
 
 // Pages are built on first request and refreshed hourly, or at once after an admin edit (src/lib/refresh-pages.ts).
-export const revalidate = 3600;
+// Admin saves refresh this page on demand (src/lib/refresh-pages.ts), so a daily expiry keeps ISR writes low.
+export const revalidate = 86400;
 export async function generateStaticParams() {
   return [];
 }
