@@ -16,6 +16,7 @@ import { detailMetadata } from "@/lib/seo-server";
 import { detailSegment } from "@/lib/slug";
 import { SITE_URL, clip, displayDate, formatDate, isBlank, isPastDeadline, parseDate } from "@/lib/seo";
 import { jobPostingJsonLd } from "@/lib/structured-data";
+import { applicationStartDay, jobStatus, mayOutputJobPosting } from "@/lib/job-status";
 import InArticleAd from "@/components/InArticleAd";
 
 // Pages are built on first request and refreshed hourly, or at once after an admin edit (src/lib/refresh-pages.ts).
@@ -78,6 +79,8 @@ export default async function JobDetailPage({ params }: Props) {
   const lastDate = displayDate(job.lastDateApplyOnline) || displayDate(job.applicationDeadline);
   const deadline = parseDate(job.lastDateApplyOnline) ?? parseDate(job.applicationDeadline);
   const expired = isPastDeadline(deadline);
+  const status = jobStatus(job);
+  const startDay = applicationStartDay(job);
   // For a closed job: the next stages of the same exam (result first, then answer key, then admit card).
   // Only posts tagged with the same exam key: a match by title words could point at another year's exam.
   const nextStages: RelatedLink[] = expired
@@ -122,12 +125,18 @@ export default async function JobDetailPage({ params }: Props) {
       <main className="container mx-auto px-4 py-6">
         <article className="max-w-5xl mx-auto bg-white shadow-lg p-4 md:p-6">
           <Breadcrumbs items={[{ name: "Latest Jobs", href: "/jobs" }, { name: job.title, href: `/jobs/${segment}` }]} />
-          {!expired && <JsonLd data={jobPosting} />}
+          {mayOutputJobPosting(status) && <JsonLd data={jobPosting} />}
 
           <h1 className="text-2xl md:text-3xl font-bold text-red-800">{job.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-            {expired ? (
+            {status === "closed" ? (
               <span className="rounded bg-red-600 px-2 py-0.5 font-bold uppercase tracking-wide text-white">Expired · Application closed</span>
+            ) : status === "notification-pending" ? (
+              <span className="rounded bg-amber-500 px-2 py-0.5 font-bold uppercase tracking-wide text-white">Notification soon · Apply online not open yet</span>
+            ) : status === "opens-later" ? (
+              <span className="rounded bg-blue-600 px-2 py-0.5 font-bold uppercase tracking-wide text-white">
+                Apply online from {startDay ? formatDate(startDay) || startDay : "the start date"}
+              </span>
             ) : (
               <span className="rounded bg-green-600 px-2 py-0.5 font-bold uppercase tracking-wide text-white">Apply online open</span>
             )}

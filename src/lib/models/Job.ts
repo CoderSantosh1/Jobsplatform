@@ -156,6 +156,13 @@ const jobSchema = new mongoose.Schema({
     type: Date,
     required: false,
   },
+  // The vacancy is announced or approved but the official notification (and online application) is not out yet.
+  // The post then shows "Notification soon" and outputs no JobPosting (job-status.ts).
+  notificationPending: {
+    type: Boolean,
+    required: false,
+    default: false,
+  },
   // Optional SEO overrides. Empty = automatic title/description (detail-titles.ts).
   seoTitle: { type: String, required: false, trim: true, maxlength: [60, 'SEO title must be at most 60 characters'] },
   metaDescription: { type: String, required: false, trim: true, maxlength: [160, 'Meta description must be at most 160 characters'] },

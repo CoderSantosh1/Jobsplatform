@@ -37,6 +37,7 @@ interface JobFormData extends SeoFieldValues {
   selectionProcess?: string;
   syllabus?: string;
   lastVerifiedAt?: string;
+  notificationPending?: boolean;
 }
 
 interface JobFormProps {
@@ -77,6 +78,7 @@ export default function JobForm({ initialData, onSubmit, onCancel }: JobFormProp
     syllabus: initialData?.syllabus || '',
     // <input type="date"> needs YYYY-MM-DD; stored values come back as ISO timestamps.
     lastVerifiedAt: initialData?.lastVerifiedAt ? String(initialData.lastVerifiedAt).slice(0, 10) : '',
+    notificationPending: initialData?.notificationPending === true,
     seoTitle: initialData?.seoTitle || '',
     metaDescription: initialData?.metaDescription || '',
     examKey: initialData?.examKey || '',
@@ -282,9 +284,24 @@ export default function JobForm({ initialData, onSubmit, onCancel }: JobFormProp
           <Input id="requirements" name="requirements" value={formData.requirements} onChange={handleChange} />
         </div>
         
+        <label className="flex items-start gap-2 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-gray-800">
+          <input
+            type="checkbox"
+            name="notificationPending"
+            className="mt-1"
+            checked={formData.notificationPending === true}
+            onChange={(e) => setFormData((prev) => ({ ...prev, notificationPending: e.target.checked }))}
+          />
+          <span>
+            <span className="font-medium">Official notification not released yet</span> (vacancy only announced or
+            approved). The post shows &quot;Notification soon&quot; instead of &quot;Apply online open&quot; and is not sent to
+            Google Jobs. Untick it when the notification and the apply link are out.
+          </span>
+        </label>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="applicationBeginDate" className="block text-sm font-medium text-gray-700">Application Begin Date</label>
+            <label htmlFor="applicationBeginDate" className="block text-sm font-medium text-gray-700">Application Begin Date (a future date shows &quot;Apply from&quot; and no Google Jobs markup until then)</label>
             <Input id="applicationBeginDate" name="applicationBeginDate" type="date" value={formData.applicationBeginDate} onChange={handleChange} />
           </div>
           <div>
