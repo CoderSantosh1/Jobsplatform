@@ -190,10 +190,28 @@ ins.adsbygoogle[data-ad-status^="unfill"] {
   display: none !important;
 }
 
-/* On phones AdSense grows a responsive unit to about the screen width before it fills or gives up (393px on a 393px
-   screen). Reserve that height up front so the box does not grow under the reader. */
+/* Space reserved for an ad box. AdSense writes "min-height: 0 !important; height: auto !important" on every
+   ancestor of a unit it leaves unfilled, so min-height on the box cannot hold the space. A ::before in the same grid
+   cell can: AdSense never touches it, and the row is as tall as the taller of the reserve and the ad.
+   --ad-lock is set by InArticleAd to the tallest height the box has had, so a visible box never shrinks.
+   On phones AdSense grows a responsive unit to about the screen width (393px on a 393px screen), so reserve that. */
+.ad-reserve {
+  --ad-reserve: 280px;
+  display: grid;
+  place-items: center;
+}
+.ad-reserve::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 0;
+  height: max(var(--ad-reserve), var(--ad-lock, 0px));
+}
+.ad-reserve > * {
+  grid-area: 1 / 1;
+  width: 100%;
+}
 @media (max-width: 639px) {
-  .in-article-ad.in-article-ad {
-    min-height: min(100vw, 400px);
+  .ad-reserve {
+    --ad-reserve: min(100vw, 400px);
   }
 }

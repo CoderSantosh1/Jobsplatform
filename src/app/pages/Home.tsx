@@ -223,11 +223,11 @@ export default async function Home() {
                 __html: "(adsbygoogle = window.adsbygoogle || []).push({});",
               }}
             />
-            {/* Height reserved before the ad loads, so it does not push the page down (CLS). */}
-            <div className="flex min-h-[280px] justify-center">
+            {/* Height reserved before the ad loads, so it does not push the page down (CLS); see .ad-reserve in globals.css. */}
+            <div className="ad-reserve">
               <ins
                 className="adsbygoogle"
-                style={{ display: "block", width: "100%", maxWidth: "100%", minHeight: 280 }}
+                style={{ display: "block", width: "100%", maxWidth: "100%" }}
                 data-ad-client="ca-pub-6447497690677792"
                 data-ad-slot="3013342039"
                 data-ad-format="auto"
