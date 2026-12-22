@@ -11,3 +11,10 @@ export function isUnfilledStatus(status: string | null | undefined): boolean {
 export function canCollapseWithoutShift(boxTop: number, viewportHeight: number): boolean {
   return Number.isFinite(boxTop) && Number.isFinite(viewportHeight) && boxTop >= viewportHeight;
 }
+
+/** The height to hold a visible ad box at: the tallest it has been, so it can grow but never shrink. */
+export function lockedHeight(tallestSoFar: number, current: number): number {
+  const safeCurrent = Number.isFinite(current) && current > 0 ? current : 0;
+  const safeTallest = Number.isFinite(tallestSoFar) && tallestSoFar > 0 ? tallestSoFar : 0;
+  return Math.max(safeTallest, safeCurrent);
+}

@@ -189,3 +189,11 @@
 ins.adsbygoogle[data-ad-status^="unfill"] {
   display: none !important;
 }
+
+/* On phones AdSense grows a responsive unit to about the screen width before it fills or gives up (393px on a 393px
+   screen). Reserve that height up front so the box does not grow under the reader. */
+@media (max-width: 639px) {
+  .in-article-ad.in-article-ad {
+    min-height: min(100vw, 400px);
+  }
+}

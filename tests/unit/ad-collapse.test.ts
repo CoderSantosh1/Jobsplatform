@@ -1,7 +1,7 @@
 // An unfilled ad box may be removed only while it is below the screen, so the text the reader sees never jumps.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canCollapseWithoutShift, isUnfilledStatus } from "../../src/lib/ad-collapse.ts";
+import { canCollapseWithoutShift, isUnfilledStatus, lockedHeight } from "../../src/lib/ad-collapse.ts";
 
 test("AdSense unfilled statuses are recognised", () => {
   assert.equal(isUnfilledStatus("unfilled"), true);
@@ -20,4 +20,12 @@ test("a box on screen or above it keeps its space", () => {
   assert.equal(canCollapseWithoutShift(400, 851), false);
   assert.equal(canCollapseWithoutShift(-300, 851), false);
   assert.equal(canCollapseWithoutShift(Number.NaN, 851), false);
+});
+
+test("a visible ad box can grow but never shrink", () => {
+  assert.equal(lockedHeight(0, 280), 280);
+  assert.equal(lockedHeight(280, 393), 393);
+  assert.equal(lockedHeight(393, 280), 393);
+  assert.equal(lockedHeight(393, 0), 393);
+  assert.equal(lockedHeight(Number.NaN, 280), 280);
 });
