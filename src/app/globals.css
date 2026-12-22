@@ -183,11 +183,9 @@
   }
 }
 
-/* AdSense marks units it chose not to fill (data-ad-status="unfilled" / "unfill-optimized"). Collapse those boxes
-   instead of leaving an empty 280px gap; this is the CSS Google recommends for unfilled units. */
+/* AdSense marks units it chose not to fill (data-ad-status="unfilled" / "unfill-optimized"). Hide the empty <ins>
+   only: its wrapper keeps the reserved height, so nothing below moves. Removing the wrapper on screen caused a 0.44
+   CLS on mobile; InArticleAd removes its box only while it is still below the screen. */
 ins.adsbygoogle[data-ad-status^="unfill"] {
-  display: none !important;
-}
-.in-article-ad:has(ins.adsbygoogle[data-ad-status^="unfill"]) {
   display: none !important;
 }
