@@ -61,15 +61,15 @@ export default async function ResultDetailPage({ params }: Props) {
     ...downloadLinks.map((link, i) => ({
       label: downloadLinks.length > 1 ? `Download Result (Link ${i + 1})` : "Download Result",
       link,
-      text: `Download ${shortTitle}${downloadLinks.length > 1 ? ` – Link ${i + 1}` : ""}`,
+      text: "Click Here",
     })),
-    notification && { label: "Result Notification", link: notification, text: `${shortTitle} notice PDF` },
+    notification && { label: "Result Notification", link: notification, text: "Click Here" },
     result.youtubeLink && !isBlank(result.youtubeLink) && {
       label: "How to Check (Video)",
       link: result.youtubeLink,
-      text: `How to check ${shortTitle}`,
+      text: "Click Here",
     },
-    official && { label: "Official Website", link: official, text: `${result.organization} official website` },
+    official && { label: "Official Website", link: official, text: "Click Here" },
   ].filter(Boolean) as { label: string; link: string; text: string }[];
 
   const article = articleJsonLd(result, `${SITE_URL}/results/${segment}`);
