@@ -1,17 +1,16 @@
 import { refreshQuizPages } from "@/lib/refresh-pages";
 import { NextResponse } from 'next/server';
-import connectDB from '@/lib/mongodb';
-import Quiz from '@/lib/models/Quiz';
-import Question from '@/lib/models/Question';
 import { requireAdmin } from '@/lib/admin-guard';
+import { buildQuizFacets, bulkStatusFilter, parseQuizListParams, parseQuizStatus, quizListFilter } from '@/lib/admin-quiz-list';
 import {
-  QUIZ_FACETS_PIPELINE,
-  buildQuizFacets,
-  bulkStatusFilter,
-  parseQuizListParams,
-  parseQuizStatus,
-  quizListPipeline,
-} from '@/lib/admin-quiz-list';
+  countQuizzes,
+  createQuiz,
+  attachQuestions,
+  listQuizzes,
+  quizGroups,
+  setQuizStatus,
+  type QuizFilter,
+} from '@/lib/sql/quiz-store';
 
 /**
  * Publish or unpublish quizzes in bulk. Admin only.
@@ -26,10 +25,9 @@ export async function PATCH(request: Request) {
   const target = bulkStatusFilter(body);
   if ('error' in target) return NextResponse.json({ success: false, error: target.error }, { status: 400 });
   try {
-    await connectDB();
-    const result = await Quiz.updateMany(target.filter, { $set: { status } });
+    const result = await setQuizStatus(target.filter, status);
     refreshQuizPages();
-    return NextResponse.json({ success: true, data: { matched: result.matchedCount, modified: result.modifiedCount, status } });
+    return NextResponse.json({ success: true, data: { matched: result.matched, modified: result.modified, status } });
   } catch (error) {
     console.error('Error updating quiz status:', error);
     return NextResponse.json({ success: false, error: 'Failed to update quiz status' }, { status: 500 });
@@ -40,41 +38,17 @@ export async function POST(request: Request) {
   const denied = requireAdmin(request);
   if (denied) return denied;
   try {
-    await connectDB();
     const body = await request.json();
     const { title, description, category, subcategory, timeLimit, totalMarks, questions } = body;
 
-    // Create quiz first
-    const quiz = await Quiz.create({
-      title,
-      description,
-      category,
-      subcategory,
-      timeLimit,
-      totalMarks,
-      status: parseQuizStatus(body.status) ?? 'draft',
-      questions: [], // Initialize with empty questions array
-    });
-
-    // Create questions with the quiz ID
-    const createdQuestions = await Question.create(
-      questions.map((q: any) => ({
-        quizId: quiz._id,
-        text: q.text,
-        options: q.options,
-        correctAnswer: q.correctAnswer,
-      }))
+    // The quiz and its questions are saved together in one transaction.
+    const quiz = await createQuiz(
+      { title, description, category, subcategory, timeLimit, totalMarks, status: parseQuizStatus(body.status) ?? 'draft' },
+      Array.isArray(questions) ? questions : [],
     );
-
-    // Update quiz with question references
-    quiz.questions = createdQuestions.map((q: any) => q._id);
-    await quiz.save();
     refreshQuizPages(quiz);
 
-    // Populate questions for the response
-    const populatedQuiz = await Quiz.findById(quiz._id).populate('questions');
-
-    return NextResponse.json(populatedQuiz);
+    return NextResponse.json(quiz);
   } catch (error) {
     console.error('Error creating quiz:', error);
     return NextResponse.json(
@@ -96,29 +70,26 @@ export async function GET(request: Request) {
   if (denied) return denied;
   const { searchParams } = new URL(request.url);
   try {
-    await connectDB();
     if (searchParams.get('facets') === '1') {
-      const rows = await Quiz.aggregate(QUIZ_FACETS_PIPELINE as any);
-      return NextResponse.json({ success: true, data: buildQuizFacets(rows) });
+      const rows = await quizGroups();
+      return NextResponse.json({
+        success: true,
+        data: buildQuizFacets(rows.map((r) => ({ _id: { c: r.category, s: r.subcategory }, count: r.tests, published: r.published }))),
+      });
     }
     if (searchParams.has('page')) {
       const params = parseQuizListParams(searchParams);
-      const [result] = await Quiz.aggregate(quizListPipeline(params) as any);
-      const total: number = result?.total?.[0]?.n ?? 0;
+      const filter: QuizFilter = quizListFilter(params);
+      const total = await countQuizzes(filter);
       const pages = Math.max(1, Math.ceil(total / params.limit));
       // Past the last page (e.g. after deletes or an old link): report the last page so the list moves there.
       const page = Math.min(params.page, pages);
-      return NextResponse.json({
-        success: true,
-        data: page === params.page ? (result?.items ?? []) : [],
-        page,
-        limit: params.limit,
-        total,
-        pages,
-      });
+      const items = page === params.page ? await listQuizzes(filter, { limit: params.limit, offset: (page - 1) * params.limit }) : [];
+      return NextResponse.json({ success: true, data: items, page, limit: params.limit, total, pages });
     }
-    const quizzes = await Quiz.find().populate('questions');
-    return NextResponse.json({ success: true, data: quizzes });
+    // Every quiz with its questions (large; kept for the older Content page list).
+    const data = await attachQuestions(await listQuizzes({}));
+    return NextResponse.json({ success: true, data });
   } catch (error) {
     console.error('Error fetching quizzes:', error);
     return NextResponse.json(

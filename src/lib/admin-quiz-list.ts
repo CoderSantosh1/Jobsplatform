@@ -1,4 +1,4 @@
-// Query helpers for the admin Quiz Management list: one page of quizzes (no question bodies) and the
+// Helpers for the admin Quiz Management list: request parameters, filters and the
 // category → subcategory counts for the filters. Pure functions only, so unit tests can load this file directly.
 
 export const QUIZ_PAGE_SIZES = [12, 24, 48, 96] as const;
@@ -12,10 +12,6 @@ export type QuizListParams = {
   q: string;
   status: "" | "published" | "draft";
 };
-
-function escapeRegex(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /** Read and clamp the list parameters from a request URL. */
 export function parseQuizListParams(searchParams: URLSearchParams): QuizListParams {
@@ -33,48 +29,19 @@ export function parseQuizListParams(searchParams: URLSearchParams): QuizListPara
   };
 }
 
-/** Mongo filter for the list: exact category / subcategory, status, and a title or description search. */
-export function quizListFilter(p: Pick<QuizListParams, "category" | "subcategory" | "q" | "status">): Record<string, unknown> {
-  const filter: Record<string, unknown> = {};
-  if (p.category) filter.category = p.category;
-  if (p.subcategory) filter.subcategory = p.subcategory;
-  if (p.status) filter.status = p.status;
-  if (p.q) {
-    const rx = { $regex: escapeRegex(p.q), $options: "i" };
-    filter.$or = [{ title: rx }, { description: rx }];
-  }
-  return filter;
-}
-
-/** One page of quizzes with a question count instead of the questions, plus the total, in one round trip. */
-export function quizListPipeline(p: QuizListParams): Record<string, unknown>[] {
-  return [
-    { $match: quizListFilter(p) },
-    { $sort: { createdAt: -1, _id: -1 } },
-    {
-      $facet: {
-        items: [
-          { $skip: (p.page - 1) * p.limit },
-          { $limit: p.limit },
-          {
-            $project: {
-              title: 1,
-              description: 1,
-              category: 1,
-              subcategory: 1,
-              timeLimit: 1,
-              totalMarks: 1,
-              status: 1,
-              createdAt: 1,
-              updatedAt: 1,
-              questionCount: { $size: { $ifNull: ["$questions", []] } },
-            },
-          },
-        ],
-        total: [{ $count: "n" }],
-      },
-    },
-  ];
+/** Filter for the list: exact category / subcategory, status, and a case-insensitive title or description search. */
+export function quizListFilter(p: Pick<QuizListParams, "category" | "subcategory" | "q" | "status">): {
+  category?: string;
+  subcategory?: string;
+  status?: QuizStatus;
+  q?: string;
+} {
+  return {
+    ...(p.category && { category: p.category }),
+    ...(p.subcategory && { subcategory: p.subcategory }),
+    ...(p.status && { status: p.status }),
+    ...(p.q && { q: p.q }),
+  };
 }
 
 export type QuizStatus = "published" | "draft";
@@ -92,29 +59,18 @@ export function bulkStatusFilter(body: {
   ids?: unknown;
   category?: unknown;
   subcategory?: unknown;
-}): { filter: Record<string, unknown> } | { error: string } {
+}): { filter: { ids?: string[]; category?: string; subcategory?: string } } | { error: string } {
   if (Array.isArray(body.ids)) {
     const ids = body.ids.filter((id): id is string => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id));
     if (!ids.length || ids.length !== body.ids.length) return { error: "ids must be quiz ids" };
     if (ids.length > 500) return { error: "At most 500 quizzes at a time" };
-    return { filter: { _id: { $in: ids } } };
+    return { filter: { ids } };
   }
   const category = typeof body.category === "string" ? body.category.trim() : "";
   if (!category) return { error: "Choose quizzes or a category" };
   const subcategory = typeof body.subcategory === "string" ? body.subcategory.trim() : "";
   return { filter: subcategory ? { category, subcategory } : { category } };
 }
-
-/** Category → subcategory counts, for the filter dropdowns. */
-export const QUIZ_FACETS_PIPELINE: Record<string, unknown>[] = [
-  {
-    $group: {
-      _id: { c: "$category", s: "$subcategory" },
-      count: { $sum: 1 },
-      published: { $sum: { $cond: [{ $eq: ["$status", "published"] }, 1, 0] } },
-    },
-  },
-];
 
 export type QuizFacetCount = { name: string; count: number; published: number };
 export type QuizFacet = QuizFacetCount & { subcategories: QuizFacetCount[] };

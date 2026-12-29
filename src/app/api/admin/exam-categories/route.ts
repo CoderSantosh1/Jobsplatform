@@ -1,15 +1,12 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
-import { connectToDatabase } from "@/lib/db";
-import Quiz from "@/lib/models/Quiz";
-import QuizCategory from "@/lib/models/QuizCategory";
+import { listCategories, quizGroups } from "@/lib/sql/quiz-store";
 import { testSeriesPath } from "@/lib/slug";
 import { auditSnapshot } from "@/lib/admin-seo-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Group = { _id: { c?: string; s?: string }; tests: number; published: number; questions: number; latest: unknown };
 type Sub = { name: string; url: string; tests: number; published: number; questions: number; lastAdded: string | null; action: string | null };
 type Cat = { name: string; url: string; action: string | null; inCategoryList: boolean; tests: number; questions: number; subs: Sub[] };
 
@@ -18,21 +15,7 @@ export async function GET(request: Request) {
   const denied = requireAdmin(request);
   if (denied) return denied;
   try {
-    await connectToDatabase();
-    const [groups, defined] = await Promise.all([
-      Quiz.aggregate<Group>([
-        {
-          $group: {
-            _id: { c: "$category", s: "$subcategory" },
-            tests: { $sum: 1 },
-            published: { $sum: { $cond: [{ $eq: ["$status", "published"] }, 1, 0] } },
-            questions: { $sum: { $size: { $ifNull: ["$questions", []] } } },
-            latest: { $max: "$_id" },
-          },
-        },
-      ]),
-      QuizCategory.find().select("name").lean<{ name: string }[]>(),
-    ]);
+    const [groups, defined] = await Promise.all([quizGroups(), listCategories()]);
     const audit = new Map(auditSnapshot().rows.map((r) => [r.path, r.action as string]));
     const definedNames = new Set(defined.map((d) => d.name));
     const cats = new Map<string, Cat>();
@@ -47,14 +30,14 @@ export async function GET(request: Request) {
     });
 
     for (const g of groups) {
-      const name = String(g._id.c ?? "");
+      const name = String(g.category ?? "");
       const cat = cats.get(name) ?? blank(name);
       cat.tests += g.tests;
       cat.questions += g.questions;
-      const url = testSeriesPath(name, String(g._id.s ?? ""));
-      // ObjectIds start with their creation time in seconds.
-      const lastAdded = g.latest ? new Date(parseInt(String(g.latest).slice(0, 8), 16) * 1000).toISOString() : null;
-      cat.subs.push({ name: String(g._id.s ?? ""), url, tests: g.tests, published: g.published, questions: g.questions, lastAdded, action: audit.get(url) ?? null });
+      const url = testSeriesPath(name, String(g.subcategory ?? ""));
+      // Ids start with their creation time in seconds.
+      const lastAdded = g.latestId ? new Date(parseInt(g.latestId.slice(0, 8), 16) * 1000).toISOString() : null;
+      cat.subs.push({ name: String(g.subcategory ?? ""), url, tests: g.tests, published: g.published, questions: g.questions, lastAdded, action: audit.get(url) ?? null });
       cats.set(name, cat);
     }
     // Categories in the category list that have no tests yet.

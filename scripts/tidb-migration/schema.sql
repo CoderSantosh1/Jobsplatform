@@ -1,0 +1,117 @@
+-- SarkariResultsNow: MongoDB -> TiDB (MySQL) schema. Ids keep the MongoDB ObjectId as a 24-char string.
+CREATE DATABASE IF NOT EXISTS sarkariresultsnow CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+USE sarkariresultsnow;
+
+CREATE TABLE IF NOT EXISTS quiz_categories (
+  id CHAR(24) PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  icon TEXT,
+  extra JSON,
+  UNIQUE KEY uq_quiz_categories_name (name)
+);
+
+CREATE TABLE IF NOT EXISTS quiz_subcategories (
+  id CHAR(24) PRIMARY KEY,
+  category_id CHAR(24) NOT NULL,
+  position INT NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  icon TEXT,
+  extra JSON,
+  KEY idx_sub_category (category_id, position)
+);
+
+CREATE TABLE IF NOT EXISTS quizzes (
+  id CHAR(24) PRIMARY KEY,
+  title VARCHAR(500) NOT NULL,
+  description TEXT,
+  time_limit INT,
+  total_marks INT,
+  category VARCHAR(255),
+  subcategory VARCHAR(255),
+  status VARCHAR(20) NOT NULL DEFAULT 'draft',
+  question_count INT NOT NULL DEFAULT 0,
+  created_at DATETIME(3),
+  updated_at DATETIME(3),
+  extra JSON,
+  KEY idx_quiz_cat_sub (category, subcategory),
+  KEY idx_quiz_status (status),
+  KEY idx_quiz_created (created_at)
+);
+
+CREATE TABLE IF NOT EXISTS questions (
+  id CHAR(24) PRIMARY KEY,
+  quiz_id CHAR(24),
+  position INT,            -- order inside quizzes.questions; NULL if the quiz does not list it
+  text TEXT NOT NULL,
+  options JSON NOT NULL,
+  correct_answer VARCHAR(500),
+  created_at DATETIME(3),
+  updated_at DATETIME(3),
+  extra JSON,
+  KEY idx_q_quiz (quiz_id, position)
+);
+
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+  id CHAR(24) PRIMARY KEY,
+  quiz_id CHAR(24),
+  user_id VARCHAR(191) NOT NULL,   -- auth user id, or mobile number for older accounts
+  answers JSON,
+  score DOUBLE,
+  completed_at DATETIME(3),
+  client_attempt_id VARCHAR(191),
+  client_started_at DATETIME(3),
+  client_submitted_at DATETIME(3),
+  created_at DATETIME(3),
+  updated_at DATETIME(3),
+  extra JSON,
+  KEY idx_att_user (user_id, completed_at),
+  KEY idx_att_quiz (quiz_id),
+  KEY idx_att_completed (completed_at),
+  UNIQUE KEY uq_att_client (user_id, quiz_id, client_attempt_id)
+);
+
+CREATE TABLE IF NOT EXISTS auth_users (
+  id CHAR(24) PRIMARY KEY,
+  firebase_uid VARCHAR(191) NOT NULL,
+  email VARCHAR(320),
+  name VARCHAR(255),
+  provider VARCHAR(100),
+  email_verified TINYINT(1) NOT NULL DEFAULT 0,
+  last_login_at DATETIME(3),
+  created_at DATETIME(3),
+  updated_at DATETIME(3),
+  extra JSON,
+  UNIQUE KEY uq_auth_uid (firebase_uid),
+  KEY idx_auth_email (email)
+);
+
+CREATE TABLE IF NOT EXISTS mobile_users (
+  id CHAR(24) PRIMARY KEY,
+  name VARCHAR(255),
+  mobile VARCHAR(20),
+  created_at DATETIME(3),
+  extra JSON,
+  UNIQUE KEY uq_mobile (mobile)
+);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id CHAR(24) PRIMARY KEY,
+  fid VARCHAR(255) NOT NULL,
+  last_seen_at DATETIME(3),
+  created_at DATETIME(3),
+  updated_at DATETIME(3),
+  extra JSON,
+  UNIQUE KEY uq_push_fid (fid)
+);
+
+CREATE TABLE IF NOT EXISTS admins (
+  id CHAR(24) PRIMARY KEY,
+  email VARCHAR(320) NOT NULL,
+  password_hash VARCHAR(255),
+  name VARCHAR(255),
+  role VARCHAR(50),
+  created_at DATETIME(3),
+  updated_at DATETIME(3),
+  extra JSON,
+  UNIQUE KEY uq_admin_email (email)
+);

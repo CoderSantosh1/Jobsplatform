@@ -15,8 +15,8 @@ import Result from '@/lib/models/Result';
 import AdmitCard from '@/lib/models/AdmitCard';
 import AnswerKey from '@/lib/models/AnswerKey';
 import Admission from '@/lib/models/Admission';
-import Quiz from '@/lib/models/Quiz';
-import PushSubscription from '@/lib/models/PushSubscription';
+import { getQuiz } from '@/lib/sql/quiz-store';
+import { countPushSubscriptions } from '@/lib/sql/user-store';
 import PushNotificationLog from '@/lib/models/PushNotificationLog';
 import {
   defaultPushMessage,
@@ -31,23 +31,23 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const MODELS: Record<PushContentType, Model<any>> = {
+const MODELS: Record<Exclude<PushContentType, 'quizzes'>, Model<any>> = {
   jobs: Job,
   results: Result,
   'admit-cards': AdmitCard,
   'answer-keys': AnswerKey,
   admissions: Admission,
-  quizzes: Quiz,
 };
 
-const PUBLIC: Record<PushContentType, Record<string, unknown>> = {
-  ...PUBLIC_FILTER,
-  quizzes: { status: 'published' },
-};
+const PUBLIC: Record<Exclude<PushContentType, 'quizzes'>, Record<string, unknown>> = PUBLIC_FILTER;
 
 /** Loads a published item and builds its notification. The destination URL is always derived server-side. */
 async function loadNotification(type: PushContentType, id: string, overrides: { title?: string; body?: string }) {
-  const doc = await MODELS[type].findOne({ _id: id, ...PUBLIC[type] }).select('title').lean<{ _id: unknown; title?: string }>();
+  // Mock tests are in TiDB; the other posts are in MongoDB.
+  const doc =
+    type === 'quizzes'
+      ? await getQuiz(id).then((q) => (q && q.status === 'published' ? { _id: q._id, title: q.title } : null))
+      : await MODELS[type].findOne({ _id: id, ...PUBLIC[type] }).select('title').lean<{ _id: unknown; title?: string }>();
   if (!doc) return null;
   const url = pushDestinationUrl(pushContentPath(type, doc));
   if (!url) return null;
@@ -78,7 +78,7 @@ export async function GET(request: Request) {
     if (!notification) {
       return NextResponse.json({ success: false, error: 'Only published items can be sent' }, { status: 404 });
     }
-    const [subscribers, last] = await Promise.all([PushSubscription.estimatedDocumentCount(), lastSentFor(type, id)]);
+    const [subscribers, last] = await Promise.all([countPushSubscriptions(), lastSentFor(type, id)]);
     return NextResponse.json({
       success: true,
       data: {

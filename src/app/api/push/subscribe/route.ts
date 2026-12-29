@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { connectToDatabase } from '@/lib/db';
-import PushSubscription from '@/lib/models/PushSubscription';
+import { deletePushSubscriptions, savePushSubscription } from '@/lib/sql/user-store';
 import { isValidFid } from '@/lib/push';
 import { clientIp, createRateLimiter } from '@/lib/rate-limit';
 
@@ -25,12 +24,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    await connectToDatabase();
-    await PushSubscription.updateOne(
-      { fid },
-      { $set: { lastSeenAt: new Date() }, $setOnInsert: { fid } },
-      { upsert: true }
-    );
+    await savePushSubscription(fid);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error saving push subscription:', error);
@@ -48,8 +42,7 @@ export async function DELETE(request: Request) {
   }
 
   try {
-    await connectToDatabase();
-    await PushSubscription.deleteOne({ fid });
+    await deletePushSubscriptions([fid]);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error removing push subscription:', error);

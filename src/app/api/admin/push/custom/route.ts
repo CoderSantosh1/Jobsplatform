@@ -9,7 +9,7 @@ import {
 } from '@/lib/firebase-admin';
 import { sendPushToAll } from '@/lib/push-send';
 import { parseCustomPushInput } from '@/lib/push';
-import PushSubscription from '@/lib/models/PushSubscription';
+import { countPushSubscriptions } from '@/lib/sql/user-store';
 import PushNotificationLog from '@/lib/models/PushNotificationLog';
 
 export const runtime = 'nodejs';
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   try {
     await connectToDatabase();
     const [subscribers, history] = await Promise.all([
-      PushSubscription.estimatedDocumentCount(),
+      countPushSubscriptions(),
       PushNotificationLog.find({})
         .sort({ createdAt: -1 })
         .limit(50)

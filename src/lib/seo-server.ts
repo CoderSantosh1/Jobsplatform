@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { connectToDatabase } from "@/lib/db";
 import { logMongoError } from "@/lib/mongo-error";
-import Quiz from "@/lib/models/Quiz";
+import { getQuiz, quizExists as quizRowExists } from "@/lib/sql/quiz-store";
 import { getCanonicalCopy, getDetail, isPublicDoc, type Doc } from "@/lib/content";
 import { detailPath, idFromParam, quizPath, type Section } from "@/lib/slug";
 import { pageMetadata } from "@/lib/seo";
@@ -16,17 +15,15 @@ export type DetailSection = Section | "quizzes";
 /** Load one quiz (without questions) for metadata and structured data. */
 export const getQuizMeta = cache(async (id: string): Promise<AnyDoc | null> => {
   if (!/^[a-f0-9]{24}$/i.test(id)) return null;
-  let stage: "connect" | "query" | "serialize" = "connect";
+  let stage: "query" | "serialize" = "query";
   try {
-    await connectToDatabase();
-    stage = "query";
-    const quiz = (await Quiz.findById(id).select("-attempts").lean()) as AnyDoc | null;
+    const quiz = await getQuiz(id);
     if (!quiz) {
       console.info(JSON.stringify({ event: "quiz_metadata_not_found", quizId: id, stage }));
       return null;
     }
     stage = "serialize";
-    return JSON.parse(JSON.stringify({ ...quiz, questionCount: quiz.questions?.length ?? 0, questions: undefined }));
+    return JSON.parse(JSON.stringify(quiz)) as AnyDoc;
   } catch (error) {
     logMongoError("metadata: failed to load quiz", error, { quizId: id, stage });
     return null;
@@ -39,11 +36,9 @@ export const getQuizMeta = cache(async (id: string): Promise<AnyDoc | null> => {
  */
 export const quizExists = cache(async (id: string): Promise<boolean | null> => {
   if (!/^[a-f0-9]{24}$/i.test(id)) return false;
-  let stage: "connect" | "query" = "connect";
+  const stage = "query";
   try {
-    await connectToDatabase();
-    stage = "query";
-    return (await Quiz.exists({ _id: id })) !== null;
+    return await quizRowExists(id);
   } catch (error) {
     logMongoError("quiz_exists_check_failed", error, { quizId: id, stage });
     return null;

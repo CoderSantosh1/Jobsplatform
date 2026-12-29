@@ -1,10 +1,8 @@
-import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
-import { connectToDatabase } from "@/lib/db";
-import Quiz from "@/lib/models/Quiz";
-import Question from "@/lib/models/Question";
-import QuizAttempt from "@/lib/models/QuizAttempt";
+import { transaction } from "@/lib/sql/db";
+import { listQuizzes, moveQuizzes, type QuizDoc } from "@/lib/sql/quiz-store";
+import { countAttempts } from "@/lib/sql/user-store";
 import { CONSOLIDATED_TEST_SERIES_REDIRECTS } from "@/lib/test-series-seo";
 import { slugify } from "@/lib/slug";
 
@@ -35,11 +33,8 @@ function parsePairs(): Pair[] {
   });
 }
 
-async function buildPreview() {
-  await connectToDatabase();
-  const quizzes = await Quiz.find().select("_id title category subcategory questions attempts").lean<
-    { _id: unknown; title: string; category: string; subcategory: string; questions?: unknown[]; attempts?: unknown[] }[]
-  >();
+async function buildPreview(all?: QuizDoc[]) {
+  const quizzes = all ?? (await listQuizzes({}));
 
   const pairs = parsePairs();
   const previews = await Promise.all(
@@ -51,12 +46,8 @@ async function buildPreview() {
         (q) => slugify(q.category) === p.destCatSlug && slugify(q.subcategory) === p.destSubSlug,
       );
       const srcQuizIds = srcQuizzes.map((q) => q._id);
-      const [questionCount, attemptCount] = srcQuizIds.length
-        ? await Promise.all([
-            Question.countDocuments({ quizId: { $in: srcQuizIds } }),
-            QuizAttempt.countDocuments({ quizId: { $in: srcQuizIds } }),
-          ])
-        : [0, 0];
+      const questionCount = srcQuizzes.reduce((n, q) => n + (q.questionCount ?? 0), 0);
+      const attemptCount = srcQuizIds.length ? await countAttempts(srcQuizIds) : 0;
 
       const destTitles = new Set(destQuizzes.map((q) => q.title.trim().toLowerCase()));
       const duplicateQuizTitles = srcQuizzes.filter((q) => destTitles.has(q.title.trim().toLowerCase())).map((q) => q.title);
@@ -100,8 +91,8 @@ export async function GET(request: Request) {
 
 /**
  * Execute safe consolidation (requires `{ confirm: true }`).
- * Reassigns `Quiz.category` and `Quiz.subcategory` in place inside a MongoDB transaction when supported,
- * preserving all `Quiz._id`, `Question.quizId`, and `QuizAttempt.quizId` references without deleting records.
+ * Reassigns the quizzes' category and subcategory in place inside one TiDB transaction,
+ * keeping every quiz id, question and attempt reference without deleting records.
  */
 export async function POST(request: Request) {
   const denied = requireAdmin(request);
@@ -112,59 +103,28 @@ export async function POST(request: Request) {
   }
 
   try {
-    const previews = await buildPreview();
-    const session = await mongoose.startSession();
+    const quizzes = await listQuizzes({});
+    const previews = await buildPreview(quizzes);
     let migratedQuizzes = 0;
 
-    const runUpdates = async (sess?: mongoose.ClientSession) => {
+    await transaction(async (tx) => {
       for (const p of previews) {
         if (p.sourceQuizIds.length === 0) continue;
+        const sourceIds = new Set(p.sourceQuizIds);
         // Skip quizzes whose exact title already exists in the destination to prevent duplicate quiz titles.
-        const destQuizzes = await Quiz.find({
-          _id: { $nin: p.sourceQuizIds },
-        })
-          .select("title category subcategory")
-          .session(sess ?? null)
-          .lean<{ title: string; category: string; subcategory: string }[]>();
         const destTitleSet = new Set(
-          destQuizzes
-            .filter((q) => slugify(q.category) === p.destCatSlug && slugify(q.subcategory) === p.destSubSlug)
+          quizzes
+            .filter((q) => !sourceIds.has(q._id) && slugify(q.category) === p.destCatSlug && slugify(q.subcategory) === p.destSubSlug)
             .map((q) => q.title.trim().toLowerCase()),
         );
-
-        const srcDocs = await Quiz.find({ _id: { $in: p.sourceQuizIds } })
-          .select("_id title")
-          .session(sess ?? null)
-          .lean<{ _id: unknown; title: string }[]>();
-        const safeIds = srcDocs.filter((q) => !destTitleSet.has(q.title.trim().toLowerCase())).map((q) => q._id);
-
+        const safeIds = quizzes
+          .filter((q) => sourceIds.has(q._id) && !destTitleSet.has(q.title.trim().toLowerCase()))
+          .map((q) => q._id);
         if (safeIds.length > 0) {
-          const res = await Quiz.updateMany(
-            { _id: { $in: safeIds } },
-            { $set: { category: p.destCategoryName, subcategory: p.destSubcategoryName } },
-            sess ? { session: sess } : undefined,
-          );
-          migratedQuizzes += res.modifiedCount ?? 0;
+          migratedQuizzes += await moveQuizzes(safeIds, p.destCategoryName, p.destSubcategoryName, tx);
         }
       }
-    };
-
-    try {
-      await session.withTransaction(async () => {
-        await runUpdates(session);
-      });
-    } catch (txErr) {
-      // Standalone MongoDB instances do not support replica-set transactions; fall back safely if transaction error.
-      const msg = txErr instanceof Error ? txErr.message : "";
-      if (/Transaction numbers are only allowed/i.test(msg)) {
-        migratedQuizzes = 0;
-        await runUpdates(undefined);
-      } else {
-        throw txErr;
-      }
-    } finally {
-      await session.endSession();
-    }
+    });
 
     return NextResponse.json({
       success: true,

@@ -7,7 +7,6 @@ import {
   parseQuizListParams,
   parseQuizStatus,
   quizListFilter,
-  quizListPipeline,
 } from "../../src/lib/admin-quiz-list.ts";
 
 test("parseQuizListParams clamps page and limit and ignores unknown status", () => {
@@ -20,24 +19,10 @@ test("parseQuizListParams clamps page and limit and ignores unknown status", () 
   assert.equal(parseQuizListParams(new URLSearchParams("page=3&limit=12")).page, 3);
 });
 
-test("quizListFilter matches category and subcategory exactly and escapes the search", () => {
+test("quizListFilter keeps only the filters that are set", () => {
   const f = quizListFilter({ category: "SSC Exams", subcategory: "SSC GD", q: "c++ (mock)", status: "published" });
-  assert.equal(f.category, "SSC Exams");
-  assert.equal(f.subcategory, "SSC GD");
-  assert.equal(f.status, "published");
-  const or = f.$or as { title: { $regex: string } }[];
-  assert.equal(or[0].title.$regex, "c\\+\\+ \\(mock\\)");
+  assert.deepEqual(f, { category: "SSC Exams", subcategory: "SSC GD", status: "published", q: "c++ (mock)" });
   assert.deepEqual(quizListFilter({ category: "", subcategory: "", q: "", status: "" }), {});
-});
-
-test("quizListPipeline skips to the page and never returns question bodies", () => {
-  const pipeline = quizListPipeline({ page: 3, limit: 24, category: "", subcategory: "", q: "", status: "" });
-  const facet = (pipeline[2] as { $facet: { items: Record<string, unknown>[] } }).$facet;
-  assert.deepEqual(facet.items[0], { $skip: 48 });
-  assert.deepEqual(facet.items[1], { $limit: 24 });
-  const project = (facet.items[2] as { $project: Record<string, unknown> }).$project;
-  assert.equal(project.questions, undefined);
-  assert.ok(project.questionCount);
 });
 
 test("buildQuizFacets totals categories and published counts, merges subcategories and sorts both", () => {
@@ -66,7 +51,7 @@ test("parseQuizStatus accepts only published or draft", () => {
 
 test("bulkStatusFilter targets ids or a category, never every quiz", () => {
   const id = "6ae2bccef231965137b40335";
-  assert.deepEqual(bulkStatusFilter({ ids: [id] }), { filter: { _id: { $in: [id] } } });
+  assert.deepEqual(bulkStatusFilter({ ids: [id] }), { filter: { ids: [id] } });
   assert.deepEqual(bulkStatusFilter({ category: " SSC Exams " }), { filter: { category: "SSC Exams" } });
   assert.deepEqual(bulkStatusFilter({ category: "SSC Exams", subcategory: "SSC GD" }), {
     filter: { category: "SSC Exams", subcategory: "SSC GD" },
