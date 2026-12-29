@@ -15,6 +15,16 @@ export type Executor = {
 
 let shared: Conn | null = null;
 
+// The driver sends every query with `cache: "no-store"`. Inside Next.js that marks the page as dynamic, so a page
+// that uses `revalidate` (home, /[exam], /test-series/...) fails with DYNAMIC_SERVER_USAGE when it is rendered
+// on demand. Dropping the cache option keeps those pages static and revalidated on their own schedule.
+// Next.js never caches these POST requests, so every query still reads fresh data.
+const plainFetch: typeof fetch = (input, init) => {
+  if (!init) return fetch(input);
+  const { cache, ...rest } = init;
+  return fetch(input, rest);
+};
+
 // Read when the first query runs, not when the module loads: `next build` imports every route.
 function connection(): Conn {
   if (shared) return shared;
@@ -22,7 +32,7 @@ function connection(): Conn {
   if (!url) throw new Error("Please define the TIDB_URL environment variable");
   if (!url.startsWith("mysql://")) throw new Error('Invalid TIDB_URL. It must start with "mysql://"');
   // The database is always set here, so a connection string that ends in /test (TiDB's default) still works.
-  shared = connect({ url, database: process.env.TIDB_DATABASE?.trim() || "sarkariresultsnow" });
+  shared = connect({ url, database: process.env.TIDB_DATABASE?.trim() || "sarkariresultsnow", fetch: plainFetch });
   return shared;
 }
 
