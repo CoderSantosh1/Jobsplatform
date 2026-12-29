@@ -1,9 +1,7 @@
 // @ts-ignore: Could not find module 'cloudinary' types
 import { v2 as cloudinary, UploadApiResponse } from "cloudinary";
-import mongoose from "mongoose";
-import AuthUser from "@/lib/models/AuthUser";
 import { NextResponse } from "next/server";
-import { connectToDatabase } from "@/lib/db";
+import { findAuthUser, findMobileUser } from "@/lib/sql/user-store";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { isObjectIdString, PROFILE_IMAGE_MAX_BYTES, sniffImageType } from "@/lib/upload-rules";
 
@@ -42,11 +40,8 @@ export async function POST(request: Request) {
     const kind = sniffImageType(buffer);
     if (!kind) return fail("Only JPG, PNG or WebP images are allowed", 415);
 
-    await connectToDatabase();
-    const user = await mongoose.connection.db
-      ?.collection("users")
-      .findOne({ _id: new mongoose.Types.ObjectId(userId) }, { projection: { _id: 1 } });
-    const authUser = user ? null : await AuthUser.exists({ _id: userId });
+    const user = await findMobileUser(userId);
+    const authUser = user ? null : await findAuthUser(userId);
     if (!user && !authUser) return fail("Unknown user", 404);
 
     const result = await new Promise<UploadApiResponse>((resolve, reject) => {

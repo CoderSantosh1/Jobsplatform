@@ -1,24 +1,14 @@
 import { NextResponse } from "next/server";
-import { connectToDatabase } from "@/lib/db";
-import mongoose from "mongoose";
+import { createMobileUser, findMobileUserByNumber } from "@/lib/sql/user-store";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 
 // Slows down scripts that try many mobile numbers to find registered users and their names.
 const allow = createRateLimiter({ limit: 5, windowMs: 60_000 });
 
-// Define User schema
-const UserSchema = new mongoose.Schema({
-  name: { type: String, required: true, minlength: 2, maxlength: 100 },
-  mobile: { type: String, required: true, match: /^\d{10}$/, unique: true },
-  createdAt: { type: Date, default: Date.now }
-});
-const User = mongoose.models.User || mongoose.model("User", UserSchema);
-
 export async function POST(req: Request) {
   if (!allow(clientIp(req.headers))) {
     return NextResponse.json({ error: "Too many attempts. Please wait a minute and try again." }, { status: 429 });
   }
-  await connectToDatabase();
   const { name, mobile } = await req.json();
 
   // Enhanced validation
@@ -44,7 +34,7 @@ export async function POST(req: Request) {
 
   try {
     // Check if user already exists
-    const existingUser = await User.findOne({ mobile });
+    const existingUser = await findMobileUserByNumber(mobile);
     if (existingUser) {
       return NextResponse.json({ 
         error: "An account with this mobile number already exists. Please login instead." 
@@ -52,10 +42,7 @@ export async function POST(req: Request) {
     }
 
     // Create new user
-    const user = await User.create({ 
-      name: name.trim(), 
-      mobile 
-    });
+    const user = await createMobileUser(name.trim(), mobile);
     
     return NextResponse.json({ 
       success: true, 

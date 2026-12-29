@@ -1,4 +1,4 @@
-// The public quiz cache: test-takers share a cached copy without answers; the admin always reads MongoDB.
+// The public quiz cache: test-takers share a cached copy without answers; the admin always reads the database.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,7 +14,7 @@ test("GET /api/quizzes/:id checks admin rights before using the public cache", (
 });
 
 test("the cached public quiz never contains the correct answers and expires", () => {
-  assert.match(cache, /withoutAnswers\(quiz\.toObject\(\)\)/);
+  assert.match(cache, /withoutAnswers\(quiz\)/);
   assert.match(cache, /revalidate: PUBLIC_QUIZ_TTL/);
   assert.match(cache, /tags: \[quizCacheTag\(id\)\]/);
 });

@@ -1,28 +1,14 @@
 import { NextResponse } from "next/server";
-import mongoose from "mongoose";
 import { verifyAdminAuthorization } from "@/lib/admin-auth";
 import { summarizeAttempts, type AttemptRow } from "@/lib/attempt-stats";
-import { connectToDatabase } from "@/lib/db";
-import AuthUser from "@/lib/models/AuthUser";
-import Quiz from "@/lib/models/Quiz";
-import QuizAttempt from "@/lib/models/QuizAttempt";
+import { isId } from "@/lib/sql/db";
+import { listQuizzes } from "@/lib/sql/quiz-store";
+import { findStudent, listStudents, userAttempts, type StudentDoc } from "@/lib/sql/user-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 25;
-
-type StudentDoc = {
-  _id: unknown;
-  name?: string;
-  email?: string;
-  mobile?: string;
-  provider?: string;
-  emailVerified?: boolean;
-  firebaseUid?: string;
-  createdAt?: Date;
-  lastLoginAt?: Date;
-};
 
 const toStudent = (u: StudentDoc) => ({
   id: String(u._id),
@@ -38,17 +24,10 @@ const toStudent = (u: StudentDoc) => ({
 
 /** Test history of one student. Attempts are stored under the account id, or the mobile number for mobile accounts. */
 async function testHistory(userId: string) {
-  const attempts = await QuizAttempt.find({ userId })
-    .sort({ completedAt: -1 })
-    .limit(500)
-    .select("quizId score answers completedAt")
-    .lean<{ _id: unknown; quizId: unknown; score: number; answers?: number[]; completedAt: Date }[]>();
+  const attempts = await userAttempts(userId, 500);
 
-  const ids = [...new Set(attempts.map((a) => String(a.quizId)))].filter((id) => mongoose.isValidObjectId(id));
-  const quizzes = await Quiz.aggregate<{ _id: unknown; title: string; questionCount: number }>([
-    { $match: { _id: { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) } } },
-    { $project: { title: 1, questionCount: { $size: { $ifNull: ["$questions", []] } } } },
-  ]);
+  const ids = [...new Set(attempts.map((a) => String(a.quizId)))].filter(isId);
+  const quizzes = await listQuizzes({ ids });
   const byId = new Map(quizzes.map((q) => [String(q._id), q]));
 
   const rows: AttemptRow[] = attempts.map((a) => {
@@ -59,7 +38,7 @@ async function testHistory(userId: string) {
       quizId,
       score: a.score,
       total: quiz?.questionCount || a.answers?.length || 0,
-      completedAt: new Date(a.completedAt).toISOString(),
+      completedAt: new Date(a.completedAt ?? a.createdAt ?? Date.now()).toISOString(),
       quiz: quiz ? { _id: quizId, title: quiz.title } : null,
     };
   });
@@ -69,7 +48,7 @@ async function testHistory(userId: string) {
 
 /**
  * Student accounts, for the admin panel only and read-only.
- * `type` is "account" (Google / email, `authusers`) or "mobile" (older `users` collection).
+ * `type` is "account" (Google / email, `auth_users`) or "mobile" (older mobile accounts, `mobile_users`).
  * With `id`: one student and their test history. Without: a page of students, newest first, filtered by `q`.
  */
 export async function GET(request: Request) {
@@ -81,13 +60,10 @@ export async function GET(request: Request) {
   const id = params.get("id");
 
   try {
-    await connectToDatabase();
-    const collection = type === "mobile" ? mongoose.connection.db!.collection("users") : AuthUser.collection;
-
     if (id) {
-      const doc = mongoose.isValidObjectId(id) ? await collection.findOne({ _id: new mongoose.Types.ObjectId(id) }) : null;
+      const doc = await findStudent(type, id);
       if (!doc) return NextResponse.json({ success: false, error: "Student not found." }, { status: 404 });
-      const student = toStudent(doc as StudentDoc);
+      const student = toStudent(doc);
       const attemptKey = type === "mobile" ? student.mobile : student.id;
       const history = attemptKey ? await testHistory(attemptKey) : { stats: summarizeAttempts([]), attempts: [] };
       return NextResponse.json({ success: true, data: { student, ...history } });
@@ -95,18 +71,11 @@ export async function GET(request: Request) {
 
     const q = (params.get("q") ?? "").trim().slice(0, 100);
     const page = Math.max(0, Math.floor(Number(params.get("page")) || 0));
-    const pattern = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-    const searchFields = type === "mobile" ? ["name", "mobile"] : ["name", "email"];
-    const filter = q ? { $or: searchFields.map((field) => ({ [field]: pattern })) } : {};
-
-    const [docs, total] = await Promise.all([
-      collection.find(filter).sort({ createdAt: -1 }).skip(page * PAGE_SIZE).limit(PAGE_SIZE).toArray(),
-      collection.countDocuments(filter),
-    ]);
+    const { items, total } = await listStudents(type, q, page * PAGE_SIZE, PAGE_SIZE);
 
     return NextResponse.json({
       success: true,
-      data: { items: docs.map((d) => toStudent(d as StudentDoc)), total, page, pages: Math.ceil(total / PAGE_SIZE) },
+      data: { items: items.map(toStudent), total, page, pages: Math.ceil(total / PAGE_SIZE) },
     });
   } catch (error) {
     console.error("admin students failed", error);

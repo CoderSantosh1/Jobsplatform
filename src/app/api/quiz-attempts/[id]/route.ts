@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import Quiz from "@/lib/models/Quiz";
-import Question from "@/lib/models/Question";
-import QuizAttempt from "@/lib/models/QuizAttempt";
+import { deleteQuiz, getQuizWithQuestions, updateQuiz } from "@/lib/sql/quiz-store";
+import { findAttempt } from "@/lib/sql/user-store";
 import { requireAdmin } from '@/lib/admin-guard';
 import { invalidateQuizCache } from '@/lib/quiz-cache';
 
@@ -19,14 +17,7 @@ export async function GET(
   try {
     const { id } = await getParams(params);
 
-    await connectDB();
-    const attempt = await QuizAttempt.findById(id).populate({
-      path: 'quizId',
-      populate: {
-        path: 'questions'
-      }
-    });
-
+    const attempt = await findAttempt(id);
 
     if (!attempt) {
       return NextResponse.json(
@@ -35,7 +26,9 @@ export async function GET(
       );
     }
 
-    return NextResponse.json(attempt);
+    // The attempt with its test and the test's questions (with answers, to show the result), as before.
+    const quiz = attempt.quizId ? await getQuizWithQuestions(attempt.quizId) : null;
+    return NextResponse.json({ ...attempt, quizId: quiz });
   } catch (error) {
     console.error("Error fetching quiz attempt:", error);
     return NextResponse.json(
@@ -54,13 +47,8 @@ export async function PUT(
   try {
     const { id } = await getParams(params);
 
-    await connectDB();
     const quizData = await request.json();
-    console.log("PUT request received for quiz ID:", id);
-    console.log("Payload received:", quizData);
-
-    // Update the quiz
-    const quiz = await Quiz.findByIdAndUpdate(
+    const quiz = await updateQuiz(
       id,
       {
         title: quizData.title,
@@ -70,10 +58,8 @@ export async function PUT(
         timeLimit: quizData.timeLimit,
         totalMarks: quizData.totalMarks || 0,
       },
-      { new: true }
+      Array.isArray(quizData.questions) ? quizData.questions : [],
     );
-
-    console.log("Quiz after findByIdAndUpdate:", quiz);
 
     if (!quiz) {
       return NextResponse.json(
@@ -82,37 +68,8 @@ export async function PUT(
       );
     }
 
-    // Update or create questions
-    for (const questionData of quizData.questions || []) {
-      if (questionData._id) {
-        // Update existing question
-        await Question.findByIdAndUpdate(questionData._id, {
-          text: questionData.text,
-          options: questionData.options,
-          correctAnswer: questionData.correctAnswer,
-        });
-      } else {
-        // Create new question
-        const newQuestion = new Question({
-          quizId: quiz._id,
-          text: questionData.text,
-          options: questionData.options,
-          correctAnswer: questionData.correctAnswer,
-        });
-        await newQuestion.save();
-        // @ts-ignore: quiz.questions is a Mongoose array
-        quiz.questions.push(newQuestion._id);
-      }
-    }
-
-    await quiz.save();
-
-    // Fetch the updated quiz with populated questions before sending the response
-    const updatedQuiz = await Quiz.findById(quiz._id).populate("questions");
     invalidateQuizCache(String(id));
-    console.log("Quiz before sending response:", updatedQuiz);
-
-    return NextResponse.json(updatedQuiz);
+    return NextResponse.json(quiz);
   } catch (error) {
     console.error("Error updating quiz:", error);
     return NextResponse.json(
@@ -131,24 +88,13 @@ export async function DELETE(
   try {
     const { id } = await getParams(params);
 
-    await connectDB();
-    const quiz = await Quiz.findById(id);
-
-    if (!quiz) {
+    // The quiz, its questions and its attempts are removed together.
+    if (!(await deleteQuiz(id))) {
       return NextResponse.json(
         { error: "Quiz not found" },
         { status: 404 }
       );
     }
-
-    // Delete all questions associated with the quiz
-    await Question.deleteMany({ quizId: id });
-
-    // Delete all attempts associated with the quiz
-    await QuizAttempt.deleteMany({ quizId: id });
-
-    // Delete the quiz
-    await quiz.deleteOne();
     invalidateQuizCache(String(id));
 
     return NextResponse.json({ message: "Quiz deleted successfully" });

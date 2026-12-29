@@ -1,6 +1,6 @@
 // Sends one notification to every subscriber and records the outcome. Server only.
 import { getAdminMessaging } from '@/lib/firebase-admin';
-import PushSubscription from '@/lib/models/PushSubscription';
+import { allPushFids, deletePushSubscriptions } from '@/lib/sql/user-store';
 import PushNotificationLog from '@/lib/models/PushNotificationLog';
 import { chunk, isStaleSubscriptionError, PUSH_SITE_URL } from '@/lib/push';
 
@@ -19,7 +19,7 @@ export async function sendPushToAll(
   let successCount = 0;
   let failureCount = 0;
   try {
-    const fids = (await PushSubscription.find({}, { fid: 1, _id: 0 }).lean<{ fid: string }[]>()).map((s) => s.fid);
+    const fids = await allPushFids();
     const messaging = getAdminMessaging();
     const stale: string[] = [];
 
@@ -45,7 +45,7 @@ export async function sendPushToAll(
       });
     }
 
-    if (stale.length) await PushSubscription.deleteMany({ fid: { $in: stale } });
+    if (stale.length) await deletePushSubscriptions(stale);
 
     const result = { subscribers: fids.length, successCount, failureCount, removedCount: stale.length };
     await PushNotificationLog.updateOne(

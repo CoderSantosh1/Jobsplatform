@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import Quiz from "@/lib/models/Quiz";
-import QuizAttempt from "@/lib/models/QuizAttempt";
-import mongoose from "mongoose";
+import { getQuizWithQuestions, listQuizzes } from "@/lib/sql/quiz-store";
+import { createAttempt, findClientAttempt, findMobileUserByNumber, scoreTotals, userAttempts } from "@/lib/sql/user-store";
 import { rankFromTotals, summarizeAttempts, type AttemptRow } from "@/lib/attempt-stats";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { isClientAttemptId, isMobileNumber, isObjectIdString, isValidAnswerList } from "@/lib/upload-rules";
@@ -37,7 +35,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid attempt id" }, { status: 400 });
     }
 
-    await connectDB();
     let userId: string;
     if (authorization) {
       // Google / email accounts: the user comes from the verified token, never from the request body.
@@ -47,7 +44,7 @@ export async function POST(request: Request) {
     } else {
       // Mobile accounts: only registered students can be scored and ranked (attempts are stored under the number).
       userId = bodyUserId as string;
-      const user = await mongoose.connection.db?.collection("users").findOne({ mobile: userId }, { projection: { _id: 1 } });
+      const user = await findMobileUserByNumber(userId);
       if (!user) {
         return NextResponse.json({ error: "Please register before submitting a test" }, { status: 401 });
       }
@@ -55,12 +52,12 @@ export async function POST(request: Request) {
 
     // The same attempt sent again (double click, refresh, lost response) returns the saved result.
     if (clientAttemptId) {
-      const existing = await QuizAttempt.findOne({ quizId, userId, clientAttemptId });
+      const existing = await findClientAttempt(quizId, userId, clientAttemptId);
       if (existing) return NextResponse.json(existing);
     }
 
     // Fetch the quiz to get the correct answers
-    const quiz = await Quiz.findById(quizId).populate("questions");
+    const quiz = await getQuizWithQuestions(quizId);
     if (!quiz) {
       return NextResponse.json(
         { error: "Quiz not found" },
@@ -73,14 +70,14 @@ export async function POST(request: Request) {
 
     // Calculate score
     let score = 0;
-    quiz.questions.forEach((question: { correctAnswer: unknown }, index: number) => {
+    quiz.questions.forEach((question, index) => {
       if (answers[index] === Number(question.correctAnswer)) {
         score++;
       }
     });
 
     try {
-      const attempt = await QuizAttempt.create({
+      const attempt = await createAttempt({
         quizId,
         userId,
         answers,
@@ -95,7 +92,7 @@ export async function POST(request: Request) {
     } catch (error) {
       // Two identical requests at the same moment: the unique index lets one through; return that one.
       if (clientAttemptId && (error as { code?: number }).code === 11000) {
-        const existing = await QuizAttempt.findOne({ quizId, userId, clientAttemptId });
+        const existing = await findClientAttempt(quizId, userId, clientAttemptId);
         if (existing) return NextResponse.json(existing);
       }
       throw error;
@@ -120,38 +117,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    await connectDB();
-    const [attempts, totals] = await Promise.all([
-      QuizAttempt.find({ userId })
-        .sort({ completedAt: -1 })
-        .limit(500)
-        .select("quizId score answers completedAt")
-        .lean<{ _id: unknown; quizId: unknown; score: number; answers?: number[]; completedAt: Date }[]>(),
-      QuizAttempt.aggregate<{ _id: string; total: number }>([{ $group: { _id: "$userId", total: { $sum: "$score" } } }]),
-    ]);
+    const [attempts, totals] = await Promise.all([userAttempts(userId, 500), scoreTotals()]);
 
     const quizIds = [...new Set(attempts.map((a) => String(a.quizId)))];
-    const quizzes = await Quiz.aggregate<{
-      _id: unknown;
-      title: string;
-      category?: string;
-      subcategory?: string;
-      timeLimit?: number;
-      totalMarks?: number;
-      questionCount: number;
-    }>([
-      { $match: { _id: { $in: quizIds.filter((id) => mongoose.isValidObjectId(id)).map((id) => new mongoose.Types.ObjectId(id)) } } },
-      {
-        $project: {
-          title: 1,
-          category: 1,
-          subcategory: 1,
-          timeLimit: 1,
-          totalMarks: 1,
-          questionCount: { $size: { $ifNull: ["$questions", []] } },
-        },
-      },
-    ]);
+    const quizzes = await listQuizzes({ ids: quizIds.filter((id) => /^[a-f0-9]{24}$/i.test(id)) });
     const byId = new Map(quizzes.map((q) => [String(q._id), q]));
 
     const rows: AttemptRow[] = attempts.map((a) => {
@@ -161,15 +130,15 @@ export async function GET(request: Request) {
         quizId: String(a.quizId),
         score: a.score,
         total: q?.questionCount || a.answers?.length || 0,
-        completedAt: new Date(a.completedAt).toISOString(),
+        completedAt: new Date(a.completedAt ?? a.createdAt ?? Date.now()).toISOString(),
         quiz: q
           ? {
               _id: String(q._id),
               title: q.title,
-              category: q.category,
-              subcategory: q.subcategory,
-              timeLimit: q.timeLimit,
-              totalMarks: q.totalMarks,
+              category: q.category ?? undefined,
+              subcategory: q.subcategory ?? undefined,
+              timeLimit: q.timeLimit ?? undefined,
+              totalMarks: q.totalMarks ?? undefined,
             }
           : null,
       };
@@ -180,7 +149,7 @@ export async function GET(request: Request) {
       data: {
         attempts: rows,
         stats: summarizeAttempts(rows),
-        rank: rankFromTotals(totals.map((t) => ({ userId: String(t._id), total: t.total })), userId),
+        rank: rankFromTotals(totals, userId),
       },
     });
   } catch (error) {

@@ -5,7 +5,7 @@ import Result from "@/lib/models/Result";
 import AdmitCard from "@/lib/models/AdmitCard";
 import AnswerKey from "@/lib/models/AnswerKey";
 import Admission from "@/lib/models/Admission";
-import Quiz from "@/lib/models/Quiz";
+import { latestQuizChange, quizGroups } from "@/lib/sql/quiz-store";
 import { EXAMS } from "@/lib/exams";
 import { getExamContent } from "@/lib/exam-content";
 import { getExamPrep } from "@/lib/exam-prep";
@@ -99,9 +99,9 @@ async function sectionLatest(section: Section): Promise<Date | undefined> {
   return latest([byUpdate ? modified(byUpdate) : undefined, byCreate ? modified(byCreate) : undefined]);
 }
 
-async function quizLatest(match: Record<string, unknown> = {}): Promise<Date | undefined> {
-  const row = await Quiz.findOne(match).sort({ updatedAt: -1 }).select("updatedAt createdAt").lean<Row>();
-  return row ? modified(row) : undefined;
+async function quizLatest(): Promise<Date | undefined> {
+  const last = await latestQuizChange();
+  return last ? new Date(last) : undefined;
 }
 
 async function pagesEntries(): Promise<UrlEntry[]> {
@@ -128,15 +128,11 @@ async function pagesEntries(): Promise<UrlEntry[]> {
 }
 
 async function testSeriesEntries(): Promise<UrlEntry[]> {
-  const rows = (await Quiz.aggregate([
-    {
-      $group: {
-        _id: { c: "$category", s: "$subcategory" },
-        last: { $max: { $ifNull: ["$updatedAt", "$createdAt"] } },
-        count: { $sum: 1 },
-      },
-    },
-  ])) as { _id: { c?: string; s?: string }; last?: Date; count: number }[];
+  const rows = (await quizGroups()).map((g) => ({
+    _id: { c: g.category ?? undefined, s: g.subcategory ?? undefined },
+    last: g.last ? new Date(g.last) : undefined,
+    count: g.tests,
+  }));
 
   const categories = new Map<string, Date | undefined>();
   const subCounts = new Map<string, number>();

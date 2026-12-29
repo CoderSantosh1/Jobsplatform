@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import mongoose, { type Model } from "mongoose";
 import { requireAdmin } from "@/lib/admin-guard";
 import { connectToDatabase } from "@/lib/db";
-import Quiz from "@/lib/models/Quiz";
+import { idFrom, idTime } from "@/lib/sql/db";
+import { quizzesCreatedBefore, quizzesUpdatedBefore } from "@/lib/sql/quiz-store";
 import PushNotificationLog from "@/lib/models/PushNotificationLog";
 import SeoReview from "@/lib/models/SeoReview";
 import { SECTIONS } from "@/lib/admin-seo-server";
@@ -22,10 +23,13 @@ export type ActivityEvent = {
 };
 
 const LIMIT = 60;
-const CONTENT: { kind: string; label: string; model: Model<any>; tab: string }[] = [
-  ...SECTIONS.map((s) => ({ kind: s.section, label: s.label, model: s.model, tab: s.section })),
-  { kind: "quizzes", label: "Mock Tests", model: Quiz, tab: "quizzes" },
-];
+// Posts are in MongoDB. Mock tests are in TiDB and are read separately below.
+const CONTENT: { kind: string; label: string; model: Model<any>; tab: string }[] = SECTIONS.map((s) => ({
+  kind: s.section,
+  label: s.label,
+  model: s.model,
+  tab: s.section,
+}));
 
 /**
  * Admin activity built from existing records: posts created/updated (dates from the records themselves),
@@ -79,6 +83,39 @@ export async function GET(request: Request) {
           ),
         );
       }
+    }
+    // Mock tests (TiDB), the same two kinds of event.
+    if (want("created")) {
+      jobs.push(
+        quizzesCreatedBefore(idFrom(before), LIMIT).then((rows) =>
+          rows.map((r) => ({
+            at: idTime(r._id).toISOString(),
+            type: "created" as const,
+            kind: "Mock Tests",
+            title: r.title || "(untitled)",
+            detail: r.status === "draft" ? "Created as draft" : "Created",
+            actor: null,
+            link: "/admin/content?tab=quizzes",
+          })),
+        ),
+      );
+    }
+    if (want("updated")) {
+      jobs.push(
+        quizzesUpdatedBefore(before, LIMIT).then((rows) =>
+          rows
+            .filter((r) => r.updatedAt && new Date(r.updatedAt).getTime() - idTime(r._id).getTime() > 60_000)
+            .map((r) => ({
+              at: new Date(r.updatedAt!).toISOString(),
+              type: "updated" as const,
+              kind: "Mock Tests",
+              title: r.title || "(untitled)",
+              detail: r.status ? `Updated (${r.status})` : "Updated",
+              actor: null,
+              link: "/admin/content?tab=quizzes",
+            })),
+        ),
+      );
     }
     if (want("push")) {
       jobs.push(

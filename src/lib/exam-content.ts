@@ -4,10 +4,6 @@ import { findCategory, findQuizzes, findSeriesQuizzes, type QuizSummary } from "
 import type { Exam } from "@/lib/exams";
 import type { Section } from "@/lib/slug";
 
-function escapeRegex(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 export type ExamContent = {
   posts: Record<Section, RelatedLink[]>;
   quizzes: QuizSummary[];
@@ -29,14 +25,11 @@ async function examSeriesQuizzes(exam: Exam): Promise<QuizSummary[]> {
 
 /** Posts and mock tests for an exam landing page. Shared by the page, its metadata and the sitemap. */
 export const getExamContent = cache(async (exam: Exam): Promise<ExamContent> => {
-  const pattern = exam.search.split(/\s+/).map(escapeRegex).join(".*");
   const [posts, series, matched] = await Promise.all([
     searchPosts(exam.search, 6),
     examSeriesQuizzes(exam),
-    findQuizzes(
-      { $or: [{ subcategory: { $regex: pattern, $options: "i" } }, { title: { $regex: pattern, $options: "i" } }] },
-      8,
-    ),
+    // Every word of the exam name, in order, in the subcategory or the title (case ignored).
+    findQuizzes({ words: exam.search }, 8),
   ]);
   // The exam's own test series in full (this page is the canonical "<exam> mock test" page); other matches as a fallback.
   const quizzes = series.length > 0 ? series : matched;
