@@ -3,7 +3,7 @@
 // Uses TiDB's HTTP driver, which works the same on Vercel and on Cloudflare Workers (no TCP sockets needed).
 // Jobs, results and the other posts stay on MongoDB; only these tables live here:
 // quizzes, questions, quiz_categories, quiz_subcategories, quiz_attempts, auth_users, mobile_users,
-// push_subscriptions, admins, test_feedback, test_feedback_messages (see scripts/tidb-migration/schema.sql).
+// push_subscriptions, admins, test_feedback, test_feedback_messages, email_otps, email_otp_daily (see scripts/tidb-migration/schema.sql).
 import { connect, type Connection, type FullResult } from "@tidbcloud/serverless";
 
 type Conn = Connection<{ url: string; database: string }>;

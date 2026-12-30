@@ -9,6 +9,8 @@ export type FirebaseTokenClaims = {
   email_verified?: boolean;
   name?: string;
   firebase?: { sign_in_provider?: string };
+  /** Email proven with an email OTP login. Only set on custom-token sessions, which only this server can create. */
+  srn_email?: string;
 };
 
 const CLOCK_TOLERANCE_SECONDS = 5;
@@ -45,7 +47,7 @@ export async function verifyFirebaseIdToken(
   }
   if (typeof payload === "string") return null;
 
-  const { sub, auth_time: authTime, email, email_verified: emailVerified, name, firebase } = payload;
+  const { sub, auth_time: authTime, email, email_verified: emailVerified, name, firebase, srn_email: srnEmail } = payload;
   if (typeof sub !== "string" || sub.length === 0 || sub.length > 128) return null;
   if (typeof authTime !== "number" || authTime > nowSeconds + CLOCK_TOLERANCE_SECONDS) return null;
 
@@ -55,6 +57,10 @@ export async function verifyFirebaseIdToken(
     email_verified: emailVerified === true,
     name: typeof name === "string" ? name : undefined,
     firebase: firebase && typeof firebase === "object" ? firebase : undefined,
+    // Only on custom-token sessions (email OTP login), never copied from a Google or password session.
+    ...(typeof srnEmail === "string" && firebase && typeof firebase === "object" && firebase.sign_in_provider === "custom"
+      ? { srn_email: srnEmail }
+      : {}),
   };
 }
 

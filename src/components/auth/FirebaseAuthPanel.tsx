@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, Lock, Mail, User } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import {
 } from "@/lib/auth-rules";
 import type { StoredUser } from "@/lib/auth-session";
 
-type View = "options" | "login" | "signup" | "forgot";
+type View = "options" | "login" | "signup" | "forgot" | "otp";
 
 const loadClient = () => import("@/lib/firebase-auth-client");
 
@@ -30,7 +30,7 @@ function GoogleLogo() {
   );
 }
 
-/** Continue with Google, or with email and password. Calls onSuccess once with the signed-in user. */
+/** Continue with Google, a code sent by email, or email and password. Calls onSuccess once with the signed-in user. */
 export default function FirebaseAuthPanel({ onSuccess }: { onSuccess: (user: StoredUser) => void }) {
   const [view, setView] = useState<View>("options");
   const [name, setName] = useState("");
@@ -42,6 +42,9 @@ export default function FirebaseAuthPanel({ onSuccess }: { onSuccess: (user: Sto
   const [notice, setNotice] = useState<string | null>(null);
   const [pendingUser, setPendingUser] = useState<StoredUser | null>(null);
   const [inAppBrowser, setInAppBrowser] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
   const redirectHandled = useRef(false);
 
   useEffect(() => {
@@ -66,6 +69,13 @@ export default function FirebaseAuthPanel({ onSuccess }: { onSuccess: (user: Sto
     // Runs once when the panel opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Counts down the wait before another code can be asked for.
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
 
   const switchView = (next: View) => {
     setView(next);
@@ -116,6 +126,38 @@ export default function FirebaseAuthPanel({ onSuccess }: { onSuccess: (user: Sto
       } else {
         onSuccess(await client.signInWithEmail(email, password));
       }
+    });
+  };
+
+  const sendCode = () => {
+    const problem = validateEmail(email);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    run(async () => {
+      const { requestEmailCode } = await loadClient();
+      await requestEmailCode(email);
+      setCodeSent(true);
+      setCode("");
+      setResendIn(60);
+      setNotice(`We sent a 6-digit code to ${email.trim()}. It works for 10 minutes. Please check Spam too.`);
+    });
+  };
+
+  const submitOtp = (e: FormEvent) => {
+    e.preventDefault();
+    if (!codeSent) {
+      sendCode();
+      return;
+    }
+    if (!/^\d{6}$/.test(code.trim())) {
+      setError("Please enter the 6-digit code from the email.");
+      return;
+    }
+    run(async () => {
+      const { signInWithEmailCode } = await loadClient();
+      onSuccess(await signInWithEmailCode(email, code));
     });
   };
 
@@ -207,9 +249,19 @@ export default function FirebaseAuthPanel({ onSuccess }: { onSuccess: (user: Sto
             <span className="bg-white px-4 font-medium text-amber-700">OR</span>
           </div>
         </div>
-        <Button type="button" onClick={() => switchView("login")} disabled={busy} className={`${primaryButton} gap-3`}>
+        <Button type="button" onClick={() => switchView("otp")} disabled={busy} className={`${primaryButton} gap-3`}>
+          <KeyRound className="h-5 w-5" />
+          Login with Email OTP
+        </Button>
+        <Button
+          type="button"
+          onClick={() => switchView("login")}
+          disabled={busy}
+          variant="outline"
+          className="w-full gap-3 border-2 border-amber-300 bg-white py-3 font-semibold text-amber-800 hover:bg-amber-50 rounded-lg"
+        >
           <Mail className="h-5 w-5" />
-          Continue with Email
+          Login with Email &amp; Password
         </Button>
       </div>
     );
@@ -245,6 +297,69 @@ export default function FirebaseAuthPanel({ onSuccess }: { onSuccess: (user: Sto
       All login options
     </button>
   );
+
+  if (view === "otp") {
+    return (
+      <form onSubmit={submitOtp} noValidate className="space-y-4">
+        {backButton}
+        <p className="text-sm text-amber-900">
+          {codeSent ? "Enter the code we emailed you." : "Enter your email and we will send you a 6-digit login code. No password needed."}
+        </p>
+        {codeSent ? (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="auth-otp" className={labelClass}>
+                Login code
+              </Label>
+              <button
+                type="button"
+                onClick={() => {
+                  setCodeSent(false);
+                  setCode("");
+                  setError(null);
+                  setNotice(null);
+                }}
+                className="text-sm font-semibold text-amber-700 hover:underline"
+              >
+                Change email
+              </button>
+            </div>
+            <div className="relative">
+              <KeyRound className={iconClass} />
+              <Input
+                id="auth-otp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="6-digit code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                className={`${inputClass} tracking-[0.4em]`}
+                autoFocus
+              />
+            </div>
+          </div>
+        ) : (
+          emailField
+        )}
+        {messages}
+        <Button type="submit" disabled={busy} className={primaryButton}>
+          {busy ? (codeSent ? "Checking…" : "Sending…") : codeSent ? "Verify & Login" : "Send Code"}
+        </Button>
+        {codeSent && (
+          <button
+            type="button"
+            onClick={sendCode}
+            disabled={busy || resendIn > 0}
+            className="w-full text-sm font-semibold text-amber-700 hover:underline disabled:text-amber-400 disabled:no-underline"
+          >
+            {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
+          </button>
+        )}
+      </form>
+    );
+  }
 
   if (view === "forgot") {
     return (

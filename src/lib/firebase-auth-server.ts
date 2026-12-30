@@ -45,13 +45,16 @@ export type AuthUserRow = {
 
 /** Finds or creates the profile for a verified token. The unique firebaseUid means one record per account. */
 export async function upsertAuthUser(decoded: FirebaseTokenClaims, givenName?: unknown): Promise<AuthUserRow> {
+  // Email OTP sessions carry the proven email in srn_email (Google and password logins never have it).
+  const otpEmail = decoded.srn_email;
+  const email = decoded.email ?? otpEmail;
   return upsertAuthUserRow(
     decoded.uid,
     {
-      email: decoded.email,
-      emailVerified: !!decoded.email_verified,
-      provider: decoded.firebase?.sign_in_provider,
+      email,
+      emailVerified: !!decoded.email_verified || !!otpEmail,
+      provider: otpEmail ? "email_otp" : decoded.firebase?.sign_in_provider,
     },
-    cleanDisplayName(givenName, decoded.name, decoded.email),
+    cleanDisplayName(givenName, decoded.name, email),
   );
 }

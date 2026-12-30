@@ -151,3 +151,21 @@ CREATE TABLE IF NOT EXISTS test_feedback_messages (
   created_at DATETIME(3),
   KEY idx_fbmsg_feedback (feedback_id, created_at)
 );
+
+-- Email OTP login. Created automatically on first use by src/lib/sql/otp-store.ts.
+CREATE TABLE IF NOT EXISTS email_otps (
+  email VARCHAR(320) PRIMARY KEY,  -- lower-cased
+  code_hash CHAR(64),              -- HMAC of email + code; NULL once used or expired by wrong tries
+  expires_at DATETIME(3),
+  attempts INT NOT NULL DEFAULT 0,
+  send_count INT NOT NULL DEFAULT 0,
+  window_start DATETIME(3),        -- start of the current one-hour send window
+  last_sent_at DATETIME(3),
+  created_at DATETIME(3),
+  updated_at DATETIME(3)
+);
+
+CREATE TABLE IF NOT EXISTS email_otp_daily (
+  day CHAR(10) PRIMARY KEY,        -- UTC date, YYYY-MM-DD
+  sent INT NOT NULL DEFAULT 0
+);
