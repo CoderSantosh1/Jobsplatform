@@ -10,6 +10,7 @@ import {
   GoogleAuthProvider,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithCustomToken,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
@@ -107,6 +108,30 @@ export async function signUpWithEmail(name: string, email: string, password: str
 
 export async function signInWithEmail(email: string, password: string): Promise<StoredUser> {
   const { user } = await signInWithEmailAndPassword(auth(), email.trim(), password);
+  return syncProfile(user);
+}
+
+/** Emails a 6-digit login code (sent by our server through Brevo, not by Firebase). */
+export async function requestEmailCode(email: string): Promise<void> {
+  const res = await fetch("/api/auth/email-otp/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email.trim() }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error || "Could not send the code. Please try again.");
+}
+
+/** Checks the emailed code, then signs in to Firebase with the token the server returns. */
+export async function signInWithEmailCode(email: string, code: string): Promise<StoredUser> {
+  const res = await fetch("/api/auth/email-otp/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email.trim(), code: code.trim() }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || typeof data?.customToken !== "string") throw new Error(data?.error || "Could not check the code.");
+  const { user } = await signInWithCustomToken(auth(), data.customToken);
   return syncProfile(user);
 }
 
