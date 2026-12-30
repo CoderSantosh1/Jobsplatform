@@ -115,3 +115,39 @@ CREATE TABLE IF NOT EXISTS admins (
   extra JSON,
   UNIQUE KEY uq_admin_email (email)
 );
+
+-- Test feedback: the form after a test result, and the chat between the student and the admin.
+-- The site also creates these two tables on first use (src/lib/sql/feedback-store.ts).
+CREATE TABLE IF NOT EXISTS test_feedback (
+  id CHAR(24) PRIMARY KEY,
+  attempt_id CHAR(24) NOT NULL,
+  quiz_id CHAR(24) NOT NULL,
+  quiz_title VARCHAR(500),
+  user_id VARCHAR(191) NOT NULL,   -- auth user id, or mobile number for older accounts (same as quiz_attempts)
+  user_type VARCHAR(20) NOT NULL,  -- account | mobile
+  user_name VARCHAR(255),
+  rating TINYINT NOT NULL,         -- 1 to 5
+  status VARCHAR(20) NOT NULL DEFAULT 'open',  -- open | replied | closed
+  score DOUBLE,
+  total INT,
+  last_message VARCHAR(300),
+  last_from VARCHAR(10) NOT NULL DEFAULT 'user',
+  user_unread INT NOT NULL DEFAULT 0,
+  admin_unread INT NOT NULL DEFAULT 0,
+  created_at DATETIME(3),
+  updated_at DATETIME(3),
+  UNIQUE KEY uq_feedback_attempt (attempt_id),
+  KEY idx_feedback_user (user_id, updated_at),
+  KEY idx_feedback_status (status, updated_at),
+  KEY idx_feedback_updated (updated_at)
+);
+
+CREATE TABLE IF NOT EXISTS test_feedback_messages (
+  id CHAR(24) PRIMARY KEY,
+  feedback_id CHAR(24) NOT NULL,
+  sender VARCHAR(10) NOT NULL,     -- user | admin
+  admin_email VARCHAR(320),
+  body TEXT NOT NULL,
+  created_at DATETIME(3),
+  KEY idx_fbmsg_feedback (feedback_id, created_at)
+);

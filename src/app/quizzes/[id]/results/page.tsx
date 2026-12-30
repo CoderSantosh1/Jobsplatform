@@ -11,6 +11,7 @@ import Link from "@/components/AppLink"
 import Header from "@/components/Header"
 import Footer from "@/components/Footer"
 import { idFromParam } from "@/lib/slug";
+import TestFeedback from "@/components/quiz/TestFeedback";
 
 interface QuizAttempt {
   _id: string
@@ -301,6 +302,9 @@ export default function QuizResults({ params }: { params: Promise<{ id: string }
                   </div>
                 </div>
               </div>
+
+              {/* Feedback form, then the chat with the admin once it is sent */}
+              <TestFeedback attemptId={attempt._id} />
 
               {/* Questions Review - Textbook Theme */}
               <div className="space-y-6">
