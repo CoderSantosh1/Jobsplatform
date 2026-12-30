@@ -26,6 +26,7 @@ import {
   CreditCard,
   Library,
   BarChart3,
+  MessageSquare,
 } from "lucide-react";
 
 export type NavItem = { label: string; icon: LucideIcon; href?: string; match?: (path: string, tab: string | null) => boolean };
@@ -62,6 +63,7 @@ export const NAV: NavGroup[] = [
       { label: "Create Test", icon: Layers, ...tab("quizzes") },
       { label: "Question Bank", icon: Library, ...page("/admin/questions") },
       { label: "Exam Categories", icon: BookOpen, ...page("/admin/exam-categories") },
+      { label: "User Feedback", icon: MessageSquare, ...page("/admin/feedback") },
     ],
   },
   {

@@ -23,6 +23,7 @@ import {
 } from "lucide-react"
 import { attemptNumbers, grade, percentOf, type AttemptRow, type summarizeAttempts } from "@/lib/attempt-stats"
 import { quizPath } from "@/lib/slug"
+import MyFeedback from "@/components/quiz/MyFeedback"
 
 type Stats = ReturnType<typeof summarizeAttempts>
 type Rank = { position: number; totalUsers: number } | null
@@ -240,6 +241,9 @@ const ProfilePage: React.FC = () => {
             hint={rank ? `of ${rank.totalUsers} students` : "Take a test to get ranked"}
           />
         </section>
+
+        {/* Feedback the student sent after tests, with the team's replies */}
+        <MyFeedback />
 
         {/* History */}
         <section className="rounded-2xl border border-amber-200 bg-white p-5 shadow-sm">
