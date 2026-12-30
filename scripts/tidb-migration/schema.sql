@@ -152,7 +152,7 @@ CREATE TABLE IF NOT EXISTS test_feedback_messages (
   KEY idx_fbmsg_feedback (feedback_id, created_at)
 );
 
--- Email OTP login. Created automatically on first use by src/lib/sql/otp-store.ts.
+-- Email sign up codes. Created automatically on first use by src/lib/sql/otp-store.ts.
 CREATE TABLE IF NOT EXISTS email_otps (
   email VARCHAR(320) PRIMARY KEY,  -- lower-cased
   code_hash CHAR(64),              -- HMAC of email + code; NULL once used or expired by wrong tries

@@ -1,4 +1,4 @@
-// Email OTP login codes, in TiDB. Server only.
+// Email sign up codes, in TiDB. Server only.
 //
 // email_otps: one row per email. Holds only an HMAC of the current code, when it expires, wrong tries, and the
 //             send counters used for the per-email limits. A code is cleared as soon as it is used.
@@ -116,17 +116,4 @@ export async function consumeOtpCode(email: string, codeHash: string, now: Date)
     [OTP_MAX_ATTEMPTS, OTP_MAX_ATTEMPTS, now, email],
   );
   return false;
-}
-
-/**
- * The Firebase uid of an existing account with this email (Google or email/password), so an email OTP login opens
- * the same account and its test history. Verified emails first, then the most recently used account.
- */
-export async function findUidForEmail(email: string): Promise<string | null> {
-  const row = await selectOne<{ firebase_uid: string }>(
-    `SELECT firebase_uid FROM auth_users WHERE LOWER(email) = ?
-      ORDER BY email_verified DESC, last_login_at DESC LIMIT 1`,
-    [email],
-  );
-  return row?.firebase_uid ?? null;
 }
