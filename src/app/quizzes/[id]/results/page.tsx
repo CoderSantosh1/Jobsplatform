@@ -303,9 +303,6 @@ export default function QuizResults({ params }: { params: Promise<{ id: string }
                 </div>
               </div>
 
-              {/* Feedback form, then the chat with the admin once it is sent */}
-              <TestFeedback attemptId={attempt._id} />
-
               {/* Questions Review - Textbook Theme */}
               <div className="space-y-6">
                 <div className="text-center mb-8">
@@ -429,6 +426,9 @@ export default function QuizResults({ params }: { params: Promise<{ id: string }
                   </Button>
                 </Link>
               </div>
+
+              {/* Feedback form at the end of the result; after sending, the student only sees a thank-you note */}
+              <TestFeedback attemptId={attempt._id} />
             </CardContent>
           </Card>
         </div>

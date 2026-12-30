@@ -120,7 +120,7 @@ export default function AdminFeedback() {
       <PageHeader
         eyebrow="Exam & Test Series"
         title="User Feedback"
-        subtitle="Feedback students send after a test result. Reply here and they see it under that result and on their profile."
+        subtitle="Feedback students send after a test result. Replies stay here in the admin; students only see a thank-you note."
         actions={
           <Btn onClick={() => list.reload()} disabled={list.loading}>
             <RefreshCw className="h-4 w-4" /> Refresh

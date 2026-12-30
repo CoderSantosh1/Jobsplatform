@@ -227,13 +227,6 @@ export async function setFeedbackStatus(feedbackId: string, status: FeedbackStat
   await run("UPDATE test_feedback SET status = ?, updated_at = ? WHERE id = ?", [status, new Date(), feedbackId]);
 }
 
-/** One student's feedback, newest activity first. */
-export async function userFeedback(userId: string, limit = 100): Promise<FeedbackDoc[]> {
-  await ensureFeedbackTables();
-  const rows = await select<FeedbackRow>(`SELECT ${COLUMNS} FROM test_feedback WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT ?`, [userId, Math.floor(limit)]);
-  return rows.map(toDoc);
-}
-
 /** Admin inbox: filter by status ("unread" = waiting for an admin reply) and search, newest activity first. */
 export async function listFeedback(opts: { filter: string; q: string; offset: number; limit: number }): Promise<{
   items: FeedbackDoc[];

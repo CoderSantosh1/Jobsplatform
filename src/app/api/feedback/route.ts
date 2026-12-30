@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cleanMessage, isRating } from "@/lib/feedback-rules";
 import { feedbackUser } from "@/lib/feedback-identity";
-import { createFeedback, feedbackMessages, findFeedbackByAttempt, markFeedbackRead, userFeedback } from "@/lib/sql/feedback-store";
+import { createFeedback, findFeedbackByAttempt } from "@/lib/sql/feedback-store";
 import { getQuizWithQuestions } from "@/lib/sql/quiz-store";
 import { findAttempt } from "@/lib/sql/user-store";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
@@ -13,8 +13,8 @@ export const dynamic = "force-dynamic";
 const allow = createRateLimiter({ limit: 10, windowMs: 60_000 });
 
 /**
- * GET ?attemptId=...  the feedback (with the chat) for one of the student's own attempts, or null if none yet.
- * GET (no attemptId)   the student's feedback list, for the profile page.
+ * GET ?attemptId=...  whether the student already sent feedback for one of their own attempts, so the results page
+ * shows the thank-you note instead of the form. Students don't see the admin's replies.
  * Mobile accounts pass ?userId=<mobile>; Google / email accounts send their Firebase token.
  */
 export async function GET(request: Request) {
@@ -24,17 +24,10 @@ export async function GET(request: Request) {
     if (!user) return NextResponse.json({ success: false, error: "Please log in" }, { status: 401 });
 
     const attemptId = p.get("attemptId");
-    if (attemptId !== null) {
-      if (!isObjectIdString(attemptId)) return NextResponse.json({ success: false, error: "Invalid attempt" }, { status: 400 });
-      const feedback = await findFeedbackByAttempt(attemptId);
-      if (!feedback || feedback.userId !== user.userId) return NextResponse.json({ success: true, data: null });
-      const messages = await feedbackMessages(feedback._id);
-      if (feedback.userUnread) await markFeedbackRead(feedback._id, "user");
-      return NextResponse.json({ success: true, data: { feedback: { ...feedback, userUnread: 0 }, messages } });
-    }
-
-    const items = await userFeedback(user.userId);
-    return NextResponse.json({ success: true, data: { items } });
+    if (!isObjectIdString(attemptId)) return NextResponse.json({ success: false, error: "Invalid attempt" }, { status: 400 });
+    const feedback = await findFeedbackByAttempt(attemptId);
+    const submitted = !!feedback && feedback.userId === user.userId;
+    return NextResponse.json({ success: true, data: { submitted } });
   } catch (error) {
     console.error("Error loading feedback:", error);
     return NextResponse.json({ success: false, error: "Could not load feedback" }, { status: 500 });
@@ -67,7 +60,7 @@ export async function POST(request: Request) {
 
     const quiz = await getQuizWithQuestions(attempt.quizId);
     try {
-      const feedback = await createFeedback({
+      await createFeedback({
         attemptId,
         quizId: attempt.quizId,
         quizTitle: quiz?.title ?? "",
@@ -79,7 +72,7 @@ export async function POST(request: Request) {
         total: quiz?.questions.length ?? attempt.answers.length ?? null,
         message,
       });
-      return NextResponse.json({ success: true, data: { feedback, messages: await feedbackMessages(feedback._id) } });
+      return NextResponse.json({ success: true, data: { submitted: true } });
     } catch (error) {
       if ((error as { code?: number }).code === 11000) {
         return NextResponse.json({ success: false, error: "Feedback already sent for this test" }, { status: 409 });
