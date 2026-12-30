@@ -1,14 +1,12 @@
-// Test feedback and the chat between a student and the admin, in TiDB. Server only.
+// Test feedback in TiDB. Server only.
 //
-// test_feedback: one row per submitted test attempt (rating, status, who has unread messages).
-// test_feedback_messages: the conversation, starting with the student's first comment.
+// test_feedback: one row per submitted test attempt. rating is 0 for feedback sent without stars (the form no
+// longer asks for them; older rows keep their 1-5 rating). status and the unread columns are left from the old chat.
+// test_feedback_messages: the student's message (older rows may also hold admin replies from the old chat).
 // The tables are created on first use (CREATE TABLE IF NOT EXISTS), so no manual step is needed after deploy.
 import { iso, isDuplicateKey, likeText, newId, num, run, select, selectOne, transaction } from "@/lib/sql/db";
-import type { FeedbackStatus } from "@/lib/feedback-rules";
 
 export type FeedbackUserType = "account" | "mobile";
-
-export type FeedbackMessage = { _id: string; sender: "user" | "admin"; body: string; createdAt: string | null };
 
 export type FeedbackDoc = {
   _id: string;
@@ -19,7 +17,7 @@ export type FeedbackDoc = {
   userType: FeedbackUserType;
   userName: string;
   rating: number;
-  status: FeedbackStatus;
+  status: string;
   score: number | null;
   total: number | null;
   lastMessage: string;
@@ -118,7 +116,7 @@ function toDoc(r: FeedbackRow): FeedbackDoc {
     userType: r.user_type === "mobile" ? "mobile" : "account",
     userName: r.user_name ?? "",
     rating: num(r.rating),
-    status: (r.status as FeedbackStatus) || "open",
+    status: r.status || "open",
     score: r.score == null ? null : num(r.score),
     total: r.total == null ? null : num(r.total),
     lastMessage: r.last_message ?? "",
@@ -142,15 +140,6 @@ export async function findFeedbackByAttempt(attemptId: string): Promise<Feedback
   return row ? toDoc(row) : null;
 }
 
-export async function feedbackMessages(feedbackId: string): Promise<FeedbackMessage[]> {
-  await ensureFeedbackTables();
-  const rows = await select<{ id: string; sender: string; body: string; created_at: string | null }>(
-    "SELECT id, sender, body, created_at FROM test_feedback_messages WHERE feedback_id = ? ORDER BY created_at ASC, id ASC LIMIT 500",
-    [feedbackId],
-  );
-  return rows.map((r) => ({ _id: r.id, sender: r.sender === "admin" ? "admin" : "user", body: r.body, createdAt: iso(r.created_at) }));
-}
-
 /** Saves a new feedback with the student's first comment. Throws `code: 11000` when this attempt already has one. */
 export async function createFeedback(f: {
   attemptId: string;
@@ -159,7 +148,6 @@ export async function createFeedback(f: {
   userId: string;
   userType: FeedbackUserType;
   userName: string;
-  rating: number;
   score: number | null;
   total: number | null;
   message: string;
@@ -172,8 +160,8 @@ export async function createFeedback(f: {
       await run(
         `INSERT INTO test_feedback (id, attempt_id, quiz_id, quiz_title, user_id, user_type, user_name, rating, status, score, total,
                                     last_message, last_from, user_unread, admin_unread, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, 'user', 0, 1, ?, ?)`,
-        [id, f.attemptId, f.quizId, f.quizTitle.slice(0, 500), f.userId, f.userType, f.userName.slice(0, 255), f.rating, f.score, f.total, preview(f.message), now, now],
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'open', ?, ?, ?, 'user', 0, 1, ?, ?)`,
+        [id, f.attemptId, f.quizId, f.quizTitle.slice(0, 500), f.userId, f.userType, f.userName.slice(0, 255), f.score, f.total, preview(f.message), now, now],
         tx,
       );
       await run(
@@ -191,83 +179,42 @@ export async function createFeedback(f: {
   return (await findFeedback(id))!;
 }
 
-/**
- * Adds a chat message. A student's message reopens the conversation and is unread for the admin;
- * an admin's message marks it replied and is unread for the student.
- */
-export async function addFeedbackMessage(feedbackId: string, sender: "user" | "admin", body: string, adminEmail?: string): Promise<FeedbackMessage> {
-  await ensureFeedbackTables();
-  const now = new Date();
-  const id = newId(now);
-  await transaction(async (tx) => {
-    await run(
-      "INSERT INTO test_feedback_messages (id, feedback_id, sender, admin_email, body, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      [id, feedbackId, sender, sender === "admin" ? adminEmail ?? null : null, body, now],
-      tx,
-    );
-    await run(
-      sender === "admin"
-        ? "UPDATE test_feedback SET status = 'replied', last_message = ?, last_from = 'admin', user_unread = user_unread + 1, admin_unread = 0, updated_at = ? WHERE id = ?"
-        : "UPDATE test_feedback SET status = 'open', last_message = ?, last_from = 'user', admin_unread = admin_unread + 1, user_unread = 0, updated_at = ? WHERE id = ?",
-      [preview(body), now, feedbackId],
-      tx,
-    );
-  });
-  return { _id: id, sender, body, createdAt: now.toISOString() };
-}
+export type FeedbackListItem = FeedbackDoc & { message: string };
 
-/** Marks the conversation read by one side. */
-export async function markFeedbackRead(feedbackId: string, by: "user" | "admin"): Promise<void> {
-  await ensureFeedbackTables();
-  await run(by === "admin" ? "UPDATE test_feedback SET admin_unread = 0 WHERE id = ? AND admin_unread <> 0" : "UPDATE test_feedback SET user_unread = 0 WHERE id = ? AND user_unread <> 0", [feedbackId]);
-}
-
-export async function setFeedbackStatus(feedbackId: string, status: FeedbackStatus): Promise<void> {
-  await ensureFeedbackTables();
-  await run("UPDATE test_feedback SET status = ?, updated_at = ? WHERE id = ?", [status, new Date(), feedbackId]);
-}
-
-/** Admin inbox: filter by status ("unread" = waiting for an admin reply) and search, newest activity first. */
-export async function listFeedback(opts: { filter: string; q: string; offset: number; limit: number }): Promise<{
-  items: FeedbackDoc[];
+/** Admin list: every feedback with the student's full message, newest first, with an optional search. */
+export async function listFeedback(opts: { q: string; offset: number; limit: number }): Promise<{
+  items: FeedbackListItem[];
   total: number;
-  counts: { all: number; unread: number; open: number; replied: number; closed: number };
-  averageRating: number;
+  all: number;
 }> {
   await ensureFeedbackTables();
   const where: string[] = [];
   const args: unknown[] = [];
-  if (opts.filter === "unread") where.push("admin_unread > 0");
-  else if (opts.filter === "open" || opts.filter === "replied" || opts.filter === "closed") {
-    where.push("status = ?");
-    args.push(opts.filter);
-  } else if (/^[1-5]$/.test(opts.filter)) {
-    where.push("rating = ?");
-    args.push(Number(opts.filter));
-  }
   const q = opts.q.trim();
   if (q) {
     const like = likeText(q);
-    where.push("(quiz_title LIKE ? OR user_name LIKE ? OR user_id LIKE ? OR last_message LIKE ?)");
+    where.push("(f.quiz_title LIKE ? OR f.user_name LIKE ? OR f.user_id LIKE ? OR f.last_message LIKE ?)");
     args.push(like, like, like, like);
   }
   const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
-  const [rows, total, stats] = await Promise.all([
-    select<FeedbackRow>(`SELECT ${COLUMNS} FROM test_feedback ${clause} ORDER BY admin_unread > 0 DESC, updated_at DESC, id DESC LIMIT ? OFFSET ?`, [
-      ...args,
-      Math.floor(opts.limit),
-      Math.floor(opts.offset),
-    ]),
-    selectOne<{ n: unknown }>(`SELECT COUNT(*) AS n FROM test_feedback ${clause}`, args),
-    selectOne<{ total: unknown; unread: unknown; open: unknown; replied: unknown; closed: unknown; avg_rating: unknown }>(
-      `SELECT COUNT(*) AS total, SUM(admin_unread > 0) AS unread, SUM(status = 'open') AS open, SUM(status = 'replied') AS replied,
-              SUM(status = 'closed') AS closed, AVG(rating) AS avg_rating FROM test_feedback`,
+  const cols = COLUMNS.split(", ").map((c) => `f.${c}`).join(", ");
+  const [rows, total, all] = await Promise.all([
+    select<FeedbackRow & { message: string | null }>(
+      `SELECT ${cols},
+              (SELECT m.body FROM test_feedback_messages m WHERE m.feedback_id = f.id AND m.sender = 'user'
+                ORDER BY m.created_at ASC, m.id ASC LIMIT 1) AS message
+         FROM test_feedback f ${clause} ORDER BY f.created_at DESC, f.id DESC LIMIT ? OFFSET ?`,
+      [...args, Math.floor(opts.limit), Math.floor(opts.offset)],
     ),
+    selectOne<{ n: unknown }>(`SELECT COUNT(*) AS n FROM test_feedback f ${clause}`, args),
+    selectOne<{ n: unknown }>("SELECT COUNT(*) AS n FROM test_feedback"),
   ]);
   return {
-    items: rows.map(toDoc),
+    items: rows.map((r) => {
+      const doc = toDoc(r);
+      return { ...doc, message: r.message ?? doc.lastMessage };
+    }),
     total: num(total?.n),
-    counts: { all: num(stats?.total), unread: num(stats?.unread), open: num(stats?.open), replied: num(stats?.replied), closed: num(stats?.closed) },
-    averageRating: Math.round(num(stats?.avg_rating) * 10) / 10,
+    all: num(all?.n),
   };
 }
