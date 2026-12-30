@@ -4,18 +4,14 @@
 import { getApps, initializeApp } from "firebase/app";
 import {
   connectAuthEmulator,
-  createUserWithEmailAndPassword,
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
-  sendEmailVerification,
   sendPasswordResetEmail,
-  signInWithCustomToken,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut,
-  updateProfile,
   type Auth,
   type User,
 } from "firebase/auth";
@@ -98,41 +94,40 @@ export function completeGoogleRedirect(): Promise<StoredUser | null> {
   return redirectCompletion;
 }
 
-export async function signUpWithEmail(name: string, email: string, password: string): Promise<StoredUser> {
-  const { user } = await createUserWithEmailAndPassword(auth(), email.trim(), password);
-  await updateProfile(user, { displayName: name.trim() }).catch(() => {});
-  // A failed verification email must not undo a successful signup.
-  await sendEmailVerification(user).catch((error) => console.error("Verification email failed:", error));
-  return syncProfile(user, name);
-}
-
 export async function signInWithEmail(email: string, password: string): Promise<StoredUser> {
   const { user } = await signInWithEmailAndPassword(auth(), email.trim(), password);
   return syncProfile(user);
 }
 
-/** Emails a 6-digit login code (sent by our server through Brevo, not by Firebase). */
-export async function requestEmailCode(email: string): Promise<void> {
-  const res = await fetch("/api/auth/email-otp/request", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: email.trim() }),
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.error || "Could not send the code. Please try again.");
+/** An error from our sign up routes. `exists` means the email already has an account, so the visitor should log in. */
+export class SignupError extends Error {
+  readonly exists: boolean;
+  constructor(message: string, exists = false) {
+    super(message);
+    this.exists = exists;
+  }
 }
 
-/** Checks the emailed code, then signs in to Firebase with the token the server returns. */
-export async function signInWithEmailCode(email: string, code: string): Promise<StoredUser> {
-  const res = await fetch("/api/auth/email-otp/verify", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: email.trim(), code: code.trim() }),
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok || typeof data?.customToken !== "string") throw new Error(data?.error || "Could not check the code.");
-  const { user } = await signInWithCustomToken(auth(), data.customToken);
-  return syncProfile(user);
+async function postJson(url: string, body: unknown): Promise<unknown> {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = (await res.json().catch(() => null)) as { error?: string; exists?: boolean } | null;
+  if (!res.ok) throw new SignupError(data?.error || "Something went wrong. Please try again.", !!data?.exists);
+  return data;
+}
+
+/** Emails a 6-digit code (sent by our server through Brevo) that proves the email before an account is made. */
+export async function requestSignupCode(email: string): Promise<void> {
+  await postJson("/api/auth/email-otp/request", { email: email.trim() });
+}
+
+/**
+ * Checks the emailed code; the server then creates the email/password account with the email verified. Logs in
+ * with the same email and password, so from now on this account just uses email + password.
+ */
+export async function signUpWithEmailCode(name: string, email: string, password: string, code: string): Promise<StoredUser> {
+  await postJson("/api/auth/email-otp/signup", { name: name.trim(), email: email.trim(), password, code: code.trim() });
+  const { user } = await signInWithEmailAndPassword(auth(), email.trim(), password);
+  return syncProfile(user, name);
 }
 
 export async function resetPassword(email: string): Promise<void> {

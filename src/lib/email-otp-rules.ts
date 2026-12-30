@@ -1,6 +1,6 @@
-// Email OTP login: limits, code creation and hashing. Pure functions (Node crypto only), so unit tests can load
+// Email code for sign up: limits, code creation and hashing. Pure functions (Node crypto only), so unit tests can load
 // this file directly. Codes are never stored or logged in plain text; only an HMAC of email + code is saved.
-import { createHash, createHmac, randomInt } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 
 export const OTP_LENGTH = 6;
 export const OTP_TTL_MS = 10 * 60_000; // a code works for 10 minutes
@@ -29,11 +29,6 @@ export function hashOtp(email: string, code: string, secret: string): string {
   return createHmac("sha256", secret).update(`${normalizeEmail(email)}:${code}`).digest("hex");
 }
 
-/** Firebase uid for an email OTP account that has no Google or password account with the same email yet. */
-export function emailOtpUid(email: string): string {
-  return `email-otp:${createHash("sha256").update(normalizeEmail(email)).digest("hex").slice(0, 40)}`;
-}
-
 /** Daily email budget from EMAIL_OTP_DAILY_LIMIT, or the default when it is missing or not a positive number. */
 export function dailyOtpLimit(value: string | undefined): number {
   const n = Number(value);
@@ -56,15 +51,15 @@ export function secondsUntilResend(lastSentAt: Date | null, now: Date): number {
 export function otpEmailContent(code: string): { subject: string; text: string; html: string } {
   const minutes = OTP_TTL_MS / 60_000;
   return {
-    subject: `${code} is your SarkariResultsNow login code`,
+    subject: `${code} is your SarkariResultsNow verification code`,
     text:
-      `Your SarkariResultsNow login code is ${code}.\n\n` +
-      `It works for ${minutes} minutes. If you did not try to log in, you can ignore this email.`,
+      `Your SarkariResultsNow verification code is ${code}.\n\n` +
+      `It works for ${minutes} minutes. If you did not try to create an account, you can ignore this email.`,
     html:
       `<div style="font-family:Arial,sans-serif;font-size:16px;color:#222">` +
-      `<p>Your SarkariResultsNow login code is:</p>` +
+      `<p>Your SarkariResultsNow verification code is:</p>` +
       `<p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:16px 0">${code}</p>` +
-      `<p>It works for ${minutes} minutes. If you did not try to log in, you can ignore this email.</p>` +
+      `<p>It works for ${minutes} minutes. If you did not try to create an account, you can ignore this email.</p>` +
       `</div>`,
   };
 }

@@ -1,11 +1,10 @@
-// Email OTP login: codes, hashing, limits and the custom token the browser signs in with.
+// Email code for sign up: codes, hashing, limits, and the server's Google access token request.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import jwt from "jsonwebtoken";
 import {
   dailyOtpLimit,
-  emailOtpUid,
   generateOtpCode,
   hashOtp,
   isOtpCodeFormat,
@@ -15,7 +14,7 @@ import {
   secondsUntilResend,
   utcDay,
 } from "../../src/lib/email-otp-rules.ts";
-import { createFirebaseCustomToken, isCustomTokenConfigured } from "../../src/lib/firebase-custom-token.ts";
+import { identityToolkitError, isAccountAdminConfigured, serviceAccountAssertion } from "../../src/lib/firebase-accounts.ts";
 
 test("codes are six random digits", () => {
   const seen = new Set<string>();
@@ -42,11 +41,8 @@ test("hashes depend on email, code and secret, and ignore email case", () => {
   assert.ok(!h.includes("123456"));
 });
 
-test("emails are normalized and give one stable uid", () => {
+test("emails are normalized", () => {
   assert.equal(normalizeEmail("  A.B@Gmail.COM "), "a.b@gmail.com");
-  assert.equal(emailOtpUid("A@x.com"), emailOtpUid("a@x.com "));
-  assert.notEqual(emailOtpUid("a@x.com"), emailOtpUid("b@x.com"));
-  assert.ok(emailOtpUid("a@x.com").length <= 128);
 });
 
 test("daily limit falls back to the default for missing or bad values", () => {
@@ -72,35 +68,42 @@ test("the email shows the code and nothing that looks like a link", () => {
   assert.doesNotMatch(mail.html + mail.text, /https?:\/\//);
 });
 
-test("custom tokens are signed by the service account for the Identity Toolkit", () => {
+test("the access token request is signed by the service account for Google's token endpoint", () => {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
     publicKeyEncoding: { type: "spki", format: "pem" },
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
   });
-  const saved = { email: process.env.FIREBASE_CLIENT_EMAIL, key: process.env.FIREBASE_PRIVATE_KEY };
-  try {
-    delete process.env.FIREBASE_CLIENT_EMAIL;
-    delete process.env.FIREBASE_PRIVATE_KEY;
-    assert.equal(isCustomTokenConfigured(), false);
-    assert.throws(() => createFirebaseCustomToken("uid-1", {}));
+  const assertion = serviceAccountAssertion({ clientEmail: "sa@demo.iam.gserviceaccount.com", privateKey }, 1_800_000_000);
+  const payload = jwt.verify(assertion, publicKey, { algorithms: ["RS256"], ignoreExpiration: true }) as jwt.JwtPayload;
+  assert.equal(payload.iss, "sa@demo.iam.gserviceaccount.com");
+  assert.equal(payload.aud, "https://oauth2.googleapis.com/token");
+  assert.match(String(payload.scope), /identitytoolkit/);
+  assert.equal((payload.exp ?? 0) - (payload.iat ?? 0), 3600);
+});
 
+test("account admin needs the service account and project id", () => {
+  const keys = ["FIREBASE_CLIENT_EMAIL", "FIREBASE_PRIVATE_KEY", "FIREBASE_PROJECT_ID", "NEXT_PUBLIC_FIREBASE_PROJECT_ID"];
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  try {
+    for (const k of keys) delete process.env[k];
+    assert.equal(isAccountAdminConfigured(), false);
     process.env.FIREBASE_CLIENT_EMAIL = "sa@demo.iam.gserviceaccount.com";
-    process.env.FIREBASE_PRIVATE_KEY = privateKey.replace(/\n/g, "\\n"); // how Vercel stores it
-    assert.equal(isCustomTokenConfigured(), true);
-    const token = createFirebaseCustomToken("uid-1", { srn_email: "a@x.com" });
-    const payload = jwt.verify(token, publicKey, { algorithms: ["RS256"] }) as jwt.JwtPayload;
-    assert.equal(payload.iss, "sa@demo.iam.gserviceaccount.com");
-    assert.equal(payload.sub, "sa@demo.iam.gserviceaccount.com");
-    assert.equal(payload.aud, "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit");
-    assert.equal(payload.uid, "uid-1");
-    assert.deepEqual(payload.claims, { srn_email: "a@x.com" });
-    assert.equal((payload.exp ?? 0) - (payload.iat ?? 0), 3600);
-    assert.throws(() => createFirebaseCustomToken("x".repeat(129), {}));
+    process.env.FIREBASE_PRIVATE_KEY = "-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----";
+    assert.equal(isAccountAdminConfigured(), false);
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "demo";
+    assert.equal(isAccountAdminConfigured(), true);
   } finally {
-    if (saved.email === undefined) delete process.env.FIREBASE_CLIENT_EMAIL;
-    else process.env.FIREBASE_CLIENT_EMAIL = saved.email;
-    if (saved.key === undefined) delete process.env.FIREBASE_PRIVATE_KEY;
-    else process.env.FIREBASE_PRIVATE_KEY = saved.key;
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
   }
+});
+
+test("Firebase error codes are read from Identity Toolkit errors", () => {
+  assert.equal(identityToolkitError({ error: { message: "EMAIL_EXISTS" } }), "EMAIL_EXISTS");
+  assert.equal(identityToolkitError({ error: { message: "WEAK_PASSWORD : Password should be at least 6 characters" } }), "WEAK_PASSWORD");
+  assert.equal(identityToolkitError(null), null);
+  assert.equal(identityToolkitError({}), null);
 });

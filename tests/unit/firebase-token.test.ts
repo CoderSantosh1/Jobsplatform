@@ -85,11 +85,3 @@ test("routes do not load firebase-admin/auth, whose dependency crashes on some N
     assert.doesNotMatch(fs.readFileSync(file, "utf8"), /from ["']firebase-admin\/auth["']/, file);
   }
 });
-
-test("an email OTP session's proven email is read only from custom-token sessions", async () => {
-  const custom = await verify(sign(claims({ email: undefined, firebase: { sign_in_provider: "custom" }, srn_email: "otp@example.com" })));
-  assert.equal(custom?.srn_email, "otp@example.com");
-  const google = await verify(sign(claims({ srn_email: "otp@example.com" })));
-  assert.equal(google?.srn_email, undefined);
-  assert.equal(Object.hasOwn(google ?? {}, "srn_email"), false);
-});

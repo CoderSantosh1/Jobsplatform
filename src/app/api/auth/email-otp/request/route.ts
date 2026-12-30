@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { validateEmail } from "@/lib/auth-rules";
 import { isBrevoConfigured, sendBrevoEmail } from "@/lib/brevo";
 import { dailyOtpLimit, generateOtpCode, hashOtp, normalizeEmail, otpEmailContent } from "@/lib/email-otp-rules";
-import { isCustomTokenConfigured } from "@/lib/firebase-custom-token";
+import { firebaseAccountExists, isAccountAdminConfigured } from "@/lib/firebase-accounts";
 import { otpSecret } from "@/lib/email-otp-secret";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { clearOtpCode, countEmailSent, emailsSentToday, ensureOtpTables, saveOtpCode } from "@/lib/sql/otp-store";
@@ -12,9 +12,9 @@ export const runtime = "nodejs";
 // Per server instance. The per-email and daily limits in the database are the ones that hold across instances.
 const allowIp = createRateLimiter({ limit: 8, windowMs: 10 * 60_000 });
 
-const UNAVAILABLE = "Email login is not available right now. Please continue with Google.";
+const UNAVAILABLE = "Email sign up is not available right now. Please continue with Google.";
 
-/** Emails a 6-digit login code. Body: { email }. */
+/** Emails a 6-digit code that proves the email before a new email/password account is made. Body: { email }. */
 export async function POST(request: Request) {
   if (!allowIp(clientIp(request.headers))) {
     return NextResponse.json({ error: "Too many codes requested. Please wait a few minutes and try again." }, { status: 429 });
@@ -26,16 +26,23 @@ export async function POST(request: Request) {
   const email = normalizeEmail(raw);
 
   const secret = otpSecret();
-  if (!isBrevoConfigured() || !isCustomTokenConfigured() || !secret) {
+  if (!isBrevoConfigured() || !isAccountAdminConfigured() || !secret) {
     console.error("Email OTP is not configured: needs BREVO_API_KEY, BREVO_SENDER_EMAIL and the Firebase service account");
     return NextResponse.json({ error: UNAVAILABLE }, { status: 503 });
   }
 
   try {
+    // Checked before spending an email: an existing account logs in with its password or Google instead.
+    if (await firebaseAccountExists(email)) {
+      return NextResponse.json(
+        { error: "An account with this email already exists. Please log in with your password or Google.", exists: true },
+        { status: 409 },
+      );
+    }
     await ensureOtpTables();
     const now = new Date();
     if ((await emailsSentToday(now)) >= dailyOtpLimit(process.env.EMAIL_OTP_DAILY_LIMIT)) {
-      return NextResponse.json({ error: "Too many login emails today. Please continue with Google." }, { status: 429 });
+      return NextResponse.json({ error: "Too many sign up emails today. Please try again tomorrow or continue with Google." }, { status: 429 });
     }
 
     const code = generateOtpCode();
