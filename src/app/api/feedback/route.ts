@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { cleanMessage, isRating } from "@/lib/feedback-rules";
+import { cleanMessage } from "@/lib/feedback-rules";
 import { feedbackUser } from "@/lib/feedback-identity";
 import { createFeedback, findFeedbackByAttempt } from "@/lib/sql/feedback-store";
 import { getQuizWithQuestions } from "@/lib/sql/quiz-store";
@@ -34,17 +34,16 @@ export async function GET(request: Request) {
   }
 }
 
-/** POST { attemptId, rating (1-5), message, userId? }  the feedback form shown after a test result. */
+/** POST { attemptId, message, userId? }  the feedback form shown at the end of a test result. */
 export async function POST(request: Request) {
   if (!allow(clientIp(request.headers))) {
     return NextResponse.json({ success: false, error: "Too many messages. Please wait a minute." }, { status: 429 });
   }
   try {
-    const body = (await request.json().catch(() => null)) as { attemptId?: unknown; rating?: unknown; message?: unknown; userId?: unknown } | null;
+    const body = (await request.json().catch(() => null)) as { attemptId?: unknown; message?: unknown; userId?: unknown } | null;
     const attemptId = body?.attemptId;
     const message = cleanMessage(body?.message);
     if (!isObjectIdString(attemptId)) return NextResponse.json({ success: false, error: "Invalid attempt" }, { status: 400 });
-    if (!isRating(body?.rating)) return NextResponse.json({ success: false, error: "Please choose a rating" }, { status: 400 });
     if (!message) return NextResponse.json({ success: false, error: "Please write your feedback (up to 1000 characters)" }, { status: 400 });
 
     const user = await feedbackUser(request, body?.userId);
@@ -67,7 +66,6 @@ export async function POST(request: Request) {
         userId: user.userId,
         userType: user.userType,
         userName: user.name,
-        rating: body!.rating as number,
         score: attempt.score,
         total: quiz?.questions.length ?? attempt.answers.length ?? null,
         message,

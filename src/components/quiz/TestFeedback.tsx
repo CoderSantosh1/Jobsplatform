@@ -1,11 +1,11 @@
 "use client"
-// Feedback form shown at the end of a test result. The student rates the test and writes a message; after sending
+// Feedback form shown at the end of a test result. The student writes a message and submits it; after sending
 // they only see a thank-you note. Replies from the team stay in the admin.
 import { useEffect, useState } from "react"
-import { CheckCircle2, MessageSquare, Send, Star } from "lucide-react"
+import { CheckCircle2, MessageSquare, Send } from "lucide-react"
 import { toast } from "sonner"
 import { attemptIdentity, readStoredUser } from "@/lib/auth-session"
-import { FEEDBACK_MAX_LENGTH, RATING_LABELS } from "@/lib/feedback-rules"
+import { FEEDBACK_MAX_LENGTH } from "@/lib/feedback-rules"
 
 /** Headers and mobile number that identify the logged-in student, or null when they need to log in again. */
 async function identity() {
@@ -29,8 +29,6 @@ export default function TestFeedback({ attemptId }: { attemptId: string }) {
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loggedIn, setLoggedIn] = useState(true)
-  const [rating, setRating] = useState(0)
-  const [hover, setHover] = useState(0)
   const [text, setText] = useState("")
   const [sending, setSending] = useState(false)
 
@@ -53,10 +51,6 @@ export default function TestFeedback({ attemptId }: { attemptId: string }) {
 
   const send = async () => {
     const message = text.trim()
-    if (!rating) {
-      toast.error("Please choose a rating / Rating chuniye")
-      return
-    }
     if (!message) {
       toast.error("Please write your feedback / Apni baat likhiye")
       return
@@ -71,7 +65,7 @@ export default function TestFeedback({ attemptId }: { attemptId: string }) {
       const res = await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...id.headers },
-        body: JSON.stringify({ attemptId, rating, message, ...id.body }),
+        body: JSON.stringify({ attemptId, message, ...id.body }),
       })
       const json = await res.json().catch(() => null)
       if (res.status === 409) {
@@ -100,8 +94,6 @@ export default function TestFeedback({ attemptId }: { attemptId: string }) {
     )
   }
 
-  const shown = hover || rating
-
   return (
     <section id="feedback" aria-label="Test feedback" className="mt-8 scroll-mt-24 rounded-xl border-2 border-amber-200 bg-white p-5 shadow-lg sm:p-6">
       <div className="mb-4 flex items-center gap-3">
@@ -112,26 +104,6 @@ export default function TestFeedback({ attemptId }: { attemptId: string }) {
           <h2 className="text-lg font-bold text-amber-900">How was this test? / Ye test kaisa laga?</h2>
           <p className="text-sm text-amber-700">Tell us about questions, answers or anything we can improve.</p>
         </div>
-      </div>
-
-      <div className="mb-4">
-        <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating" onMouseLeave={() => setHover(0)}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              aria-checked={rating === n}
-              aria-label={`${n} star${n > 1 ? "s" : ""}`}
-              onClick={() => setRating(n)}
-              onMouseEnter={() => setHover(n)}
-              className="rounded p-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-            >
-              <Star className={`h-8 w-8 transition ${n <= shown ? "fill-amber-400 text-amber-400" : "text-gray-300"}`} aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-        <p className="mt-1 h-5 text-sm font-medium text-amber-800">{shown ? RATING_LABELS[shown] : ""}</p>
       </div>
 
       <label htmlFor={`feedback-text-${attemptId}`} className="sr-only">
