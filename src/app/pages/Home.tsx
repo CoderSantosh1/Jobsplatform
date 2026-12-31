@@ -18,6 +18,7 @@ import { getPostRedirects } from "@/lib/live-redirects";
 import { dropRedirectedPosts } from "@/lib/post-redirects";
 import { pickHomeCategories } from "@/lib/home-categories";
 import { isPastDeadline, parseDate } from "@/lib/seo";
+import { SITE_YEAR } from "@/lib/site-year";
 
 
 interface JobItem {
@@ -196,7 +197,7 @@ export default async function Home() {
         <main className="flex flex-col items-center justify-center w-full max-w-7xl mx-auto px-2 sm:px-4">
           <div className="w-full space-y-6 py-4">
             <h1 className="text-xl md:text-2xl font-bold text-center text-gray-900">
-              Sarkari Result 2026 – Latest Govt Jobs, Results, Admit Cards &amp; Free Mock Tests
+              Sarkari Result {SITE_YEAR} – Latest Govt Jobs, Results, Admit Cards &amp; Free Mock Tests
             </h1>
             <nav aria-label="Main sections" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
               {QUICK_LINKS.map((l) => (

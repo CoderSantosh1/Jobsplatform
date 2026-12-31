@@ -7,13 +7,14 @@ import { QuizUserBar } from "@/components/quiz/QuizClientBits";
 import { categoryHref, getCategoryGroups } from "@/lib/quizzes";
 import { SITE_URL, pageMetadata } from "@/lib/seo";
 import { listedSubcategories } from "@/lib/test-series-seo";
+import { SITE_YEAR } from "@/lib/site-year";
 
 export const revalidate = 3600;
 
 const TOP_EXAMS_PER_CATEGORY = 5;
 
 export const metadata = pageMetadata({
-  title: "All Test Series 2026 – Free Mock Tests by Exam",
+  title: `All Test Series ${SITE_YEAR} – Free Mock Tests by Exam`,
   description:
     "Complete A–Z list of free online test series on Sarkari Results Now: SSC, Railway, Bank, Police, Teaching, State exams and more, with the number of mock tests for each exam.",
   path: "/test-series",
@@ -49,7 +50,7 @@ export default async function TestSeriesIndexPage() {
             })),
           }}
         />
-        <h1 className="text-2xl md:text-4xl font-bold text-amber-900">All Test Series 2026 – Free Mock Tests by Exam</h1>
+        <h1 className="text-2xl md:text-4xl font-bold text-amber-900">All Test Series {SITE_YEAR} – Free Mock Tests by Exam</h1>
         <p className="mt-2 text-amber-900 max-w-4xl">
           Sarkari Results Now has {totalTests} free mock tests across {totalExams} exams in {groups.length} test series.
           Each test has a timer, follows the exam pattern and shows your score with the correct answers when you submit.

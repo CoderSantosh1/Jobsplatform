@@ -11,6 +11,7 @@ import { findCategory, findQuizzes } from "@/lib/quizzes";
 import { searchPosts } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 import { listedSubcategories } from "@/lib/test-series-seo";
+import { SITE_YEAR } from "@/lib/site-year";
 
 // Admin saves refresh this page on demand (src/lib/refresh-pages.ts), so a daily expiry keeps ISR writes low.
 export const revalidate = 86400;
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!found) return { title: "Test Series", robots: { index: false } };
   const { category: c } = found;
   return pageMetadata({
-    title: `${c.name} Test Series 2026 – ${c.count} Free Mock Tests`,
+    title: `${c.name} Test Series ${SITE_YEAR} – ${c.count} Free Mock Tests`,
     description: `Free ${c.name} mock tests online: ${listedSubcategories(c.slug, c.subcategories)
       .slice(0, 5)
       .map((s) => s.name)
@@ -51,7 +52,7 @@ export default async function CategoryPage({ params }: Props) {
       <QuizUserBar />
       <main className="max-w-7xl mx-auto px-4 py-6">
         <Breadcrumbs items={[{ name: "Test Series", href: "/test-series" }, { name: c.name, href: `/test-series/${c.slug}` }]} />
-        <h1 className="text-2xl md:text-4xl font-bold text-amber-900">{c.name} Test Series 2026 – Free Mock Tests</h1>
+        <h1 className="text-2xl md:text-4xl font-bold text-amber-900">{c.name} Test Series {SITE_YEAR} – Free Mock Tests</h1>
         <p className="mt-2 text-amber-900 max-w-4xl">
           {c.count} free {c.name} mock tests are available, grouped by exam below. Each test has a timer, follows the
           latest exam pattern and shows your score with the correct answers when you submit. Choose an exam to see

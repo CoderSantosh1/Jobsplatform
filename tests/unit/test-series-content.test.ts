@@ -11,6 +11,7 @@ import {
   stageTotals,
 } from "../../src/lib/test-series-content.ts";
 import { getExamPrep } from "../../src/lib/exam-prep.ts";
+import { SITE_YEAR } from "../../src/lib/site-year.ts";
 
 const quizzes = [
   { questionCount: 20, timeLimit: 15, totalMarks: 20, createdAt: "2026-10-20T10:00:00.000Z" },
@@ -41,7 +42,7 @@ test("rangeText shows one number or a range", () => {
 
 test("title, description and intro use the exam's own numbers", () => {
   const s = seriesStats(quizzes);
-  assert.equal(seriesTitle("Bihar STET", 1853), "Bihar STET Mock Test 2026 – 1,853 Free Online Tests");
+  assert.equal(seriesTitle("Bihar STET", 1853), `Bihar STET Mock Test ${SITE_YEAR} – 1,853 Free Online Tests`);
   const d = seriesDescription("Bihar STET", "Teaching Exams", s);
   assert.match(d, /3 free Bihar STET mock tests/);
   assert.match(d, /90 questions in all, 20–50 questions per test, 15–60-minute timer/);

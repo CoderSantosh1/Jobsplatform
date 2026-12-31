@@ -15,6 +15,7 @@ import { getCategoryGroups } from "@/lib/quizzes";
 import { examTestSeries } from "@/lib/exam-links";
 import { examFaqs, faqJsonLd } from "@/lib/faq";
 import JsonLd from "@/components/seo/JsonLd";
+import { SITE_YEAR } from "@/lib/site-year";
 
 // Generate exam pages on first request so database-backed content and metadata do not
 // require a live MongoDB connection during every production build. ISR is retained.
@@ -38,8 +39,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return pageMetadata({
       title:
         tests > 1
-          ? `${exam.name} Mock Test 2026: ${tests} Free Tests & Syllabus`
-          : `${exam.name} Mock Test 2026: Free Practice Set, Syllabus & Exam Pattern`,
+          ? `${exam.name} Mock Test ${SITE_YEAR}: ${tests} Free Tests & Syllabus`
+          : `${exam.name} Mock Test ${SITE_YEAR}: Free Practice Set, Syllabus & Exam Pattern`,
       description: `${tests > 1 ? `${tests} free ${exam.name} mock tests online with score and answers, a` : "A"} free ${exam.name} practice set with explanations, full syllabus and exam pattern, plus the latest ${exam.name} notifications and results.`,
       path: `/${exam.slug}`,
     });
@@ -126,7 +127,7 @@ export default async function ExamPage({ params }: Props) {
         <Breadcrumbs items={[{ name: exam.name, href: `/${exam.slug}` }]} />
         <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
           {prep
-            ? `${exam.name} Mock Test 2026 – Free Practice Set, Syllabus & Exam Pattern`
+            ? `${exam.name} Mock Test ${SITE_YEAR} – Free Practice Set, Syllabus & Exam Pattern`
             : `${exam.name} 2026 – Notification, Admit Card, Result & Mock Test`}
         </h1>
 

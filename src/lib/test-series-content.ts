@@ -3,6 +3,7 @@
 // Nothing here is generic filler, so each page says something different. Pure functions; tests load this directly.
 import type { ExamPrep } from "./exam-prep.ts";
 import type { Faq } from "./faq.ts";
+import { SITE_YEAR } from "./site-year.ts";
 
 type QuizLike = { questionCount: number; timeLimit?: number; totalMarks?: number; createdAt?: string };
 
@@ -44,7 +45,7 @@ export const num = (n: number) => nf.format(n);
 
 /** Page title: matches how people search ("<exam> mock test free") and states the real number of tests. */
 export function seriesTitle(name: string, tests: number): string {
-  return `${name} Mock Test 2026 – ${num(tests)} Free Online Tests`;
+  return `${name} Mock Test ${SITE_YEAR} – ${num(tests)} Free Online Tests`;
 }
 
 /** Meta description from the page's own numbers. */

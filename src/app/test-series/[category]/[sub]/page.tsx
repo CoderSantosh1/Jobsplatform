@@ -28,6 +28,7 @@ import {
   seriesTitle,
   stageTotals,
 } from "@/lib/test-series-content";
+import { SITE_YEAR } from "@/lib/site-year";
 
 // Admin saves refresh this page on demand (src/lib/refresh-pages.ts), so a daily expiry keeps ISR writes low.
 export const revalidate = 86400;
@@ -138,7 +139,7 @@ export default async function SubcategoryPage({ params }: Props) {
           }}
         />
         {faqData && <JsonLd data={faqData} />}
-        <h1 className="text-2xl md:text-4xl font-bold text-amber-900">{s.name} Mock Test 2026 – Free Online Test Series</h1>
+        <h1 className="text-2xl md:text-4xl font-bold text-amber-900">{s.name} Mock Test {SITE_YEAR} – Free Online Test Series</h1>
         <p className="mt-2 text-amber-900 max-w-4xl">{seriesIntro(s.name, stats, latestLabel)}</p>
 
         {glance.length > 0 && (

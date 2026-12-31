@@ -6,11 +6,12 @@ import { QuizGrid } from "@/components/quiz/QuizCard";
 import { QuizUserBar } from "@/components/quiz/QuizClientBits";
 import { categoryHref, findQuizzes, getCategoryGroups } from "@/lib/quizzes";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_YEAR } from "@/lib/site-year";
 
 export const revalidate = 3600;
 
 export const metadata = pageMetadata({
-  title: "Latest Free Mock Tests 2026 for Govt Exams",
+  title: `Latest Free Mock Tests ${SITE_YEAR} for Govt Exams`,
   description:
     "Attempt free online mock tests and test series for SSC GD, CGL, Railway, Bank, Police and State exams, with a timer, score and answers.",
   path: "/quizzes",
