@@ -19,6 +19,7 @@ import CategoryManager from "../components/CategoryManager";
 import PushComposer from "../components/PushComposer";
 import { off } from "process";
 import { adminFetch } from "@/lib/admin-fetch";
+import { requirementsFromText } from "@/lib/requirements-text";
 import SeoFields, { type SeoFieldValues } from "../components/SeoFields";
 
 interface JobFormData {
@@ -220,10 +221,7 @@ function ContentManager() {
       ...formData,
       requirements:
         typeof formData.requirements === "string"
-          ? formData.requirements
-              .split(",")
-              .map((req) => req.trim())
-              .filter((req) => req)
+          ? requirementsFromText(formData.requirements)
           : formData.requirements,
     };
 

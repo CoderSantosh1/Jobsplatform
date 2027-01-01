@@ -1,5 +1,6 @@
 'use client';
 
+import { requirementsFromText, requirementsToText } from '@/lib/requirements-text';
 import SeoFields, { type SeoFieldValues } from './SeoFields';
 import { jobPublishChecks } from '@/lib/detail-titles';
 import { useState } from 'react';
@@ -61,7 +62,7 @@ export default function JobForm({ initialData, onSubmit, onCancel }: JobFormProp
     maximumAge: initialData?.maximumAge || '',
     gender: initialData?.gender || '',
     qualification: initialData?.qualification || '',
-    requirements: initialData?.requirements ? (Array.isArray(initialData.requirements) ? initialData.requirements.join(', ') : initialData.requirements as string) : '',
+    requirements: requirementsToText(initialData?.requirements),
     applicationBeginDate: initialData?.applicationBeginDate || '',
     lastDateApplyOnline: initialData?.lastDateApplyOnline || '',
     formCompleteLastDate: initialData?.formCompleteLastDate || '',
@@ -128,7 +129,7 @@ export default function JobForm({ initialData, onSubmit, onCancel }: JobFormProp
       const dataToSubmit = {
         ...formData,
         totalVacancy: formData.totalVacancy.trim(),
-        requirements: typeof formData.requirements === 'string' ? formData.requirements.split(',').map(req => req.trim()) : (Array.isArray(formData.requirements) ? formData.requirements : []),
+        requirements: requirementsFromText(requirementsToText(formData.requirements)),
       };
       console.log('Submitting data:', dataToSubmit);
       onSubmit(dataToSubmit);
@@ -278,8 +279,8 @@ export default function JobForm({ initialData, onSubmit, onCancel }: JobFormProp
         
 
         <div>
-          <label htmlFor="requirements" className="block text-sm font-medium text-gray-700">Requirements (comma-separated)</label>
-          <Input id="requirements" name="requirements" value={formData.requirements} onChange={handleChange} />
+          <label htmlFor="requirements" className="block text-sm font-medium text-gray-700">Requirements (one per line)</label>
+          <textarea id="requirements" name="requirements" value={formData.requirements} onChange={handleChange} rows={4} className="mt-1 p-2 border rounded-md w-full" placeholder={"Class 12 pass\n2,954 posts: 2,060 Civil Police and 894 SSF"} />
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

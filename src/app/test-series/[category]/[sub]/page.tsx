@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/seo/Breadcrumbs";
 import JsonLd from "@/components/seo/JsonLd";
 import { QuizGrid } from "@/components/quiz/QuizCard";
+import { LINKED_QUIZZES } from "@/lib/quiz-card-data";
 import { QuizUserBar } from "@/components/quiz/QuizClientBits";
 import ExamUpdates from "@/components/quiz/ExamUpdates";
 import { findCategory, findSeriesQuizzes, sampleQuestionsWithAnswers } from "@/lib/quizzes";
@@ -130,7 +131,8 @@ export default async function SubcategoryPage({ params }: Props) {
             "@context": "https://schema.org",
             "@type": "ItemList",
             name: `${s.name} Mock Tests`,
-            itemListElement: quizzes.slice(0, 50).map((q, i) => ({
+            // Only the tests linked in the HTML (QuizGrid), so the list does not point crawlers at the rest.
+            itemListElement: quizzes.slice(0, LINKED_QUIZZES).map((q, i) => ({
               "@type": "ListItem",
               position: i + 1,
               url: `${SITE_URL}${quizPath(q)}`,
