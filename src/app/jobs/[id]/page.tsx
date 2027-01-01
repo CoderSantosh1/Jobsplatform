@@ -101,7 +101,7 @@ export default async function JobDetailPage({ params }: Props) {
       : undefined;
 
   const faqs = [
-    lastDate && { q: `What is the last date to apply for ${job.title}?`, a: `The last date to apply online is ${lastDate}.` },
+    lastDate && { q: `What is the last date to apply for ${job.title}?`, a: `The last date to apply online ${expired ? "was" : "is"} ${lastDate}.${expired ? " Applications are now closed." : ""}` },
     !isBlank(job.totalVacancy) && { q: `How many vacancies are there?`, a: `${job.organization} has announced ${job.totalVacancy} posts.` },
     ageRange && { q: "What is the age limit?", a: `Age limit: ${ageRange}. Age relaxation applies as per the official notification.` },
     !isBlank(job.qualification) && { q: "What qualification is required?", a: String(job.qualification) },
@@ -247,6 +247,23 @@ export default async function JobDetailPage({ params }: Props) {
             </div>
           )}
 
+          {expired ? (
+            <section className="mt-5">
+              <h2 className="text-lg font-bold text-red-800 mb-2">Applications Are Closed: What to Do Next</h2>
+              <ul className="list-disc pl-6 space-y-1 text-gray-800">
+                <li>New applications are no longer accepted{lastDate ? `; the last date was ${lastDate}` : ""}.</li>
+                <li>If you have applied, keep your registration number, password and a printout of the form.</li>
+                <li>Check the official website for the exam date, admit card and result.</li>
+                <li>
+                  Looking for another job?{" "}
+                  <Link href="/jobs" className="text-blue-700 hover:underline">
+                    See the latest jobs
+                  </Link>
+                  .
+                </li>
+              </ul>
+            </section>
+          ) : (
           <section className="mt-5">
             <h2 className="text-lg font-bold text-red-800 mb-2">How to Apply for {clip(job.title, 80)}</h2>
             <ol className="list-decimal pl-6 space-y-1 text-gray-800">
@@ -257,6 +274,7 @@ export default async function JobDetailPage({ params }: Props) {
               <li>Download and keep a printout of the submitted form for future reference.</li>
             </ol>
           </section>
+          )}
 
           {(job.applyJob || notificationLink || officialSite) && (
             <section className="mt-5 border border-gray-300 rounded">

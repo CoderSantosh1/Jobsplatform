@@ -13,6 +13,10 @@
     {
       "path": "/api/cron/indexnow",
       "schedule": "30 2 * * *"
+    },
+    {
+      "path": "/api/cron/close-jobs",
+      "schedule": "0 19 * * *"
     }
   ]
 }

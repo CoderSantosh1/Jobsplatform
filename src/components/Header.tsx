@@ -22,7 +22,7 @@ export default function Header() {
               <svg width="28" height="28" fill="none" viewBox="0 0 24 24">
                 <path
                   d="M4 6h16M4 12h16M4 18h16"
-                  stroke="#000"
+                  stroke="#fff"
                   strokeWidth="2"
                   strokeLinecap="round"
                 />
@@ -37,44 +37,44 @@ export default function Header() {
           <nav className="hidden md:flex flex-wrap justify-center gap-4 py-2">
             <Link
               href="/"
-              className="text-[#000000] hover:text-blue-800 font-medium"
+              className="text-white hover:text-yellow-200 font-medium"
             >
               Home
             </Link>
             <FreeTestSeriesMegaMenu />
             <Link
               href="/jobs"
-              className="text-[#000000] hover:text-blue-800 font-medium"
+              className="text-white hover:text-yellow-200 font-medium"
             >
               Jobs
             </Link>
             <Link
               href="/results"
-              className="text-[#000000] hover:text-blue-800 font-medium"
+              className="text-white hover:text-yellow-200 font-medium"
             >
               Results
             </Link>
             <Link
               href="/admit-cards"
-              className="text-[#000000] hover:text-blue-800 font-medium"
+              className="text-white hover:text-yellow-200 font-medium"
             >
               Admit Card
             </Link>
             <Link
               href="/answer-keys"
-              className="text-[#000000] hover:text-blue-800 font-medium"
+              className="text-white hover:text-yellow-200 font-medium"
             >
               Answer Key
             </Link>
             <Link
               href="/admissions"
-              className="text-[#000000] hover:text-blue-800 font-medium"
+              className="text-white hover:text-yellow-200 font-medium"
             >
               Admissions
             </Link>
             <Link
               href="/contact"
-              className="text-[#000000] hover:text-blue-800 font-medium"
+              className="text-white hover:text-yellow-200 font-medium"
             >
               Contact Us
             </Link>

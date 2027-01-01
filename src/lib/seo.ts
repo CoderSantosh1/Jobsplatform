@@ -49,9 +49,12 @@ export function formatDate(value: Date | string | undefined | null): string {
   });
 }
 
-/** True when an application deadline is more than a day in the past. */
+/** True once the last day to apply has ended in India: the form stays open through 23:59 IST on that day. */
 export function isPastDeadline(...candidates: (Date | string | undefined | null)[]): boolean {
-  return isPastDeadlineBy(1, ...candidates);
+  const deadline = candidates.map(parseDate).find(Boolean);
+  if (!deadline) return false;
+  const day = deadline.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  return Date.now() > Date.parse(`${day}T23:59:59+05:30`);
 }
 
 /** True when the first readable deadline is more than `days` days in the past (false when there is none). */

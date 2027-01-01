@@ -107,7 +107,7 @@ const FreeTestSeriesMegaMenu: React.FC = () => {
       {/* Desktop trigger */}
       <Link
         href="/quizzes"
-        className="text-[#000000] hover:text-blue-800 font-medium px-4  hidden md:inline"
+        className="text-white hover:text-yellow-200 font-medium px-4  hidden md:inline"
       >
         Test Series
       </Link>
