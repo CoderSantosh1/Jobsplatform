@@ -16,10 +16,9 @@ interface AnswerKey {
   organization: string;
   category: string;
   downloadLink: string;
-  description: string;
   content: string;
   status: string;
-  createdAt: string;
+  postedDate?: string;
 }
 
 export default function AnswerKeyList() {
@@ -52,7 +51,7 @@ export default function AnswerKeyList() {
     setEditingAnswerKey(answerKey);
   };
 
-  const handleUpdate = async (data: Omit<AnswerKey, '_id' | 'createdAt'>) => {
+  const handleUpdate = async (data: Omit<AnswerKey, '_id' | 'postedDate'>) => {
     if (!editingAnswerKey) return;
 
     const updateData = {
@@ -127,15 +126,15 @@ export default function AnswerKeyList() {
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 {answerKey.organization} - Category: {answerKey.category}
               </p>
-              <p className="text-sm text-gray-700 mt-1 truncate">Description: {answerKey.description}</p>
-              {answerKey.description && (
+              <p className="text-sm text-gray-700 mt-1 truncate">{answerKey.content}</p>
+              {answerKey.downloadLink && (
                 <p className="text-sm text-blue-600 hover:underline mt-1">
                   <span>Download Link</span>
                 </p>
               )}
               <div className="mt-2 flex items-center justify-between">
                 <span className="text-xs text-gray-500 dark:text-gray-400">
-                  Posted: {new Date(answerKey.createdAt).toLocaleDateString()}
+                  Posted: {answerKey.postedDate ? new Date(answerKey.postedDate).toLocaleDateString() : '-'}
                 </span>
                 <span
                   className={`px-2 py-1 rounded-full text-xs ${answerKey.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}

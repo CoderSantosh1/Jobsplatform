@@ -97,16 +97,16 @@ export default function JobForm({ initialData, onSubmit, onCancel }: JobFormProp
     // Validate minimum age
     if (formData.minimumAge) {
       const minAge = parseInt(formData.minimumAge);
-      if (isNaN(minAge) || minAge < 18 || minAge > 100) {
-        newErrors.minimumAge = 'Minimum age must be between 18 and 100';
+      if (isNaN(minAge) || minAge < 1 || minAge > 100) {
+        newErrors.minimumAge = 'Minimum age must be between 1 and 100';
       }
     }
 
     // Validate maximum age
     if (formData.maximumAge) {
       const maxAge = parseInt(formData.maximumAge);
-      if (isNaN(maxAge) || maxAge < 18 || maxAge > 100) {
-        newErrors.maximumAge = 'Maximum age must be between 18 and 100';
+      if (isNaN(maxAge) || maxAge < 1 || maxAge > 100) {
+        newErrors.maximumAge = 'Maximum age must be between 1 and 100';
       }
     }
 

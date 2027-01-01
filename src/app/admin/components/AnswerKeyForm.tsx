@@ -12,7 +12,6 @@ interface AnswerKeyFormData extends SeoFieldValues {
   organization: string;
   category: string;
   downloadLink: string;
-  description: string;
   content: string;
   status: string;
 }
@@ -24,30 +23,34 @@ interface AnswerKeyFormProps {
   onSuccess?: () => void;
 }
 
+const EMPTY_FORM: AnswerKeyFormData = {
+  title: '',
+  organization: '',
+  category: '',
+  downloadLink: '',
+  content: '',
+  status: 'published',
+};
+
+/** Posts saved without a field come back with it missing; keep the empty default so validation never reads undefined. */
+function toFormData(initialData?: Partial<AnswerKeyFormData>): AnswerKeyFormData {
+  const saved = Object.fromEntries(Object.entries(initialData ?? {}).filter(([, value]) => value != null));
+  return { ...EMPTY_FORM, ...saved };
+}
+
 export default function AnswerKeyForm({
   initialData,
   onSubmit,
   onCancel,
   onSuccess,
 }: AnswerKeyFormProps) {
-  const [formData, setFormData] = useState<AnswerKeyFormData>({
-    title: '',
-    organization: '',
-    category: '',
-    downloadLink: '',
-    description: '',
-    content: '',
-    status: 'published',
-    ...initialData,
-  });
+  const [formData, setFormData] = useState<AnswerKeyFormData>(() => toFormData(initialData));
 
   const [errors, setErrors] = useState<Partial<AnswerKeyFormData>>({});
 
   useEffect(() => {
     if (initialData) {
-      setFormData({
-        ...initialData,
-      });
+      setFormData(toFormData(initialData));
     }
   }, [initialData]);
 
@@ -59,7 +62,6 @@ export default function AnswerKeyForm({
     if (!formData.downloadLink.trim()) newErrors.downloadLink = 'Download link is required';
     if (!/^https?:\/\/[\w\-\.]+\.\w+(\/\S*)?$/.test(formData.downloadLink))
       newErrors.downloadLink = 'Download link must be a valid URL';
-    if (!formData.description.trim()) newErrors.description = 'Description is required';
     if (!formData.content.trim()) newErrors.content = 'Content is required';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -80,15 +82,7 @@ export default function AnswerKeyForm({
     await onSubmit(formData);
     if (!initialData && onSuccess) {
       onSuccess();
-      setFormData({
-        title: '',
-        organization: '',
-        category: '',
-        downloadLink: '',
-        description: '',
-        content: '',
-        status: 'published',
-      });
+      setFormData(EMPTY_FORM);
     }
   };
 
@@ -132,20 +126,6 @@ export default function AnswerKeyForm({
             <option value="other">Other</option>
           </Select>
           {errors.category && <p className="text-red-500 text-sm mt-1">{errors.category}</p>}
-        </div>
-
-        <div>
-          <label htmlFor="description" className="block text-sm font-medium text-gray-700">
-            Description
-          </label>
-          <textarea
-            id="description"
-            name="description"
-            value={formData.description}
-            onChange={handleChange}
-            className="mt-1 p-2 border rounded-md w-full"
-          />
-          {errors.description && <p className="text-red-500 text-sm mt-1">{errors.description}</p>}
         </div>
 
         <div>
