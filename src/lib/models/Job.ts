@@ -164,17 +164,15 @@ const jobSchema = new mongoose.Schema({
 });
 
 // Add pre-save middleware for age validation
-jobSchema.pre('save', function(next) {
+jobSchema.pre('save', function() {
   if (this.minimumAge && this.maximumAge) {
     const minAge = Number(this.minimumAge);
     const maxAge = Number(this.maximumAge);
     
     if (minAge >= maxAge) {
-      next(new Error('Minimum age must be less than maximum age'));
-      return;
+      throw new Error('Minimum age must be less than maximum age');
     }
   }
-  next();
 });
 
 const Job = mongoose.models.Job || mongoose.model('Job', jobSchema);

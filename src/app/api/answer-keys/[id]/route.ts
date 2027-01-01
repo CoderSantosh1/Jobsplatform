@@ -71,7 +71,7 @@ export async function PUT(
     }
 
     const data = await request.json();
-    const answerKey = await Job.findByIdAndUpdate(answerKeyId, data, { new: true });
+    const answerKey = await Job.findByIdAndUpdate(answerKeyId, data, { returnDocument: 'after' });
     notifyPostChanged("answer-keys", answerKey); // IndexNow (Bing); runs after the response, never fails the save
 
     if (!answerKey) {

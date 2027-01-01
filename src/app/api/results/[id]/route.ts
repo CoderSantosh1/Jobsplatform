@@ -181,7 +181,7 @@ export async function PUT(
     body.updatedAt = new Date();
 
     const updatedResult = await Result.findByIdAndUpdate(resultId, body, {
-      new: true,
+      returnDocument: 'after',
     });
     notifyPostChanged("results", updatedResult); // IndexNow (Bing); runs after the response, never fails the save
 

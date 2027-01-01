@@ -141,7 +141,6 @@ if (existingResultModel) {
   });
 }
 
-const Result: mongoose.Model<any> =
-  existingResultModel || mongoose.model<any>('Result', ResultSchema);
+const Result = (existingResultModel || mongoose.model('Result', ResultSchema)) as mongoose.Model<any>;
 
 export default Result;

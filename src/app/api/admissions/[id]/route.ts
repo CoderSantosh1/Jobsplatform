@@ -58,7 +58,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
       );
     }
 
-    const updatedAdmission = await Admission.findByIdAndUpdate(admissionId, body, { new: true });
+    const updatedAdmission = await Admission.findByIdAndUpdate(admissionId, body, { returnDocument: 'after' });
     notifyPostChanged("admissions", updatedAdmission); // IndexNow (Bing); runs after the response, never fails the save
 
     if (!updatedAdmission) {

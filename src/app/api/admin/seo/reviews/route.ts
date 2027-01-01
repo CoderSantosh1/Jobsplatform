@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     const row = await SeoReview.findOneAndUpdate(
       { kind, path },
       { $set: { decision, target, note, decidedBy: email } },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: 'after', runValidators: true },
     ).lean();
     // An approved (or withdrawn) post redirect is live: refresh the post, its list, the homepage and the sitemap.
     const post = kind === "redirect" ? parsePostPath(path) : null;

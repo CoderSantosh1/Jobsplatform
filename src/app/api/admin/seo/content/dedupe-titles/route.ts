@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       if (!model || !/^[a-f0-9]{24}$/i.test(item.id) || cleanTitle.length < 10) {
         return NextResponse.json({ success: false, error: `Invalid update payload for ${item.id}` }, { status: 400 });
       }
-      const doc = await model.findByIdAndUpdate(item.id, { $set: { title: cleanTitle } }, { new: true }).select("_id title").lean();
+      const doc = await model.findByIdAndUpdate(item.id, { $set: { title: cleanTitle } }, { returnDocument: 'after' }).select("_id title").lean();
       if (doc) refreshPostPages(item.section as Section, doc);
       if (doc) updated.push({ id: String((doc as { _id: unknown })._id), section: item.section, title: cleanTitle });
     }
