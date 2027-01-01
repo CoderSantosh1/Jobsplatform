@@ -329,7 +329,7 @@ export default async function JobDetailPage({ params }: Props) {
             related={related}
             testLinks={testLinks}
             latest={latest}
-            latestTitle="More Latest Jobs"
+            latestTitle="More Jobs"
           />
         </article>
       </main>

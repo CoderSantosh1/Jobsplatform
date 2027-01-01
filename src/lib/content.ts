@@ -135,18 +135,23 @@ export const getCanonicalCopy = cache(async (section: Section, doc: Doc): Promis
   }
 });
 
-/** Latest posts of one section, for "more" links on a detail page. */
-export const getLatest = cache(async (section: Section, excludeId: string, limit = 6): Promise<RelatedLink[]> => {
+/**
+ * "More" links on a detail page: the latest posts of the section, then the posts entered just before and after this
+ * one. Without those neighbours every page links to the same newest posts, and a post that has moved down the list
+ * keeps a single internal link (from the list page).
+ */
+export const getLatest = cache(async (section: Section, excludeId: string, limit = 6, neighbours = 2): Promise<RelatedLink[]> => {
+  type Row = { _id: unknown; title: string };
   try {
     await connectToDatabase();
-    const filter: Record<string, unknown> = { _id: { $ne: excludeId } };
-    if (section === "jobs") filter.status = "published";
-    const rows = await MODELS[section]
-      .find(filter)
-      .select("_id title")
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .lean<{ _id: unknown; title: string }[]>();
+    const find = (id: Record<string, unknown>, sort: Record<string, 1 | -1>, count: number) =>
+      MODELS[section].find({ ...PUBLIC_FILTER[section], _id: id }).select("_id title").sort(sort).limit(count).lean<Row[]>();
+    const lists = await Promise.all([
+      find({ $ne: excludeId }, { createdAt: -1 }, limit),
+      find({ $gt: excludeId }, { _id: 1 }, neighbours),
+      find({ $lt: excludeId }, { _id: -1 }, neighbours),
+    ]);
+    const rows = [...new Map(lists.flat().map((r) => [String(r._id), r])).values()];
     return (await withoutRedirectedPosts(section, rows)).map((r) => ({ href: detailPath(section, r), title: r.title, section }));
   } catch (error) {
     console.error("getLatest failed", error);

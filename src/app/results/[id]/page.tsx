@@ -147,7 +147,7 @@ export default async function ResultDetailPage({ params }: Props) {
             related={related}
             testLinks={testLinks}
             latest={latest}
-            latestTitle="More Latest Results"
+            latestTitle="More Results"
           />
         </article>
       </main>
