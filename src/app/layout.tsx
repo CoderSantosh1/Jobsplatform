@@ -53,6 +53,8 @@ export const metadata: Metadata = {
   description:
     "Latest Sarkari Result, government job notifications, admit cards, answer keys and free mock tests for SSC, Railway, Bank, Police and State exams.",
   applicationName: SITE_NAME,
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "SarkariResultsNow", statusBarStyle: "default" },
   openGraph: {
     siteName: SITE_NAME,
     type: "website",

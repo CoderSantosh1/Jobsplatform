@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "SarkariResultsNow",
+  "short_name": "SarkariResults",
+  "description": "Government jobs, exam results, admit cards and free mock tests in India.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#A92E2E",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/srn-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/srn-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "shortcuts": [
+    { "name": "Latest Jobs", "url": "/jobs" },
+    { "name": "Results", "url": "/results" },
+    { "name": "Mock Tests", "url": "/test-series" }
+  ]
+}

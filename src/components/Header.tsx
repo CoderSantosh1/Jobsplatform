@@ -1,5 +1,6 @@
 "use client";
 
+import InstallOnIOS from "./InstallOnIOS";
 import Link from "@/components/AppLink";
 import FreeTestSeriesMegaMenu from "./FreeTestSeriesMegaMenu";
 import { useState } from "react";
@@ -164,6 +165,7 @@ export default function Header() {
           )}
         </div>
       </header>
+      <InstallOnIOS />
     </div>
   );
 }
