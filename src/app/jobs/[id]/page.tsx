@@ -15,6 +15,7 @@ import { getTestLinks } from "@/lib/quizzes";
 import { detailMetadata } from "@/lib/seo-server";
 import { detailSegment } from "@/lib/slug";
 import { SITE_URL, clip, displayDate, formatDate, isBlank, isPastDeadline, parseDate } from "@/lib/seo";
+import { jobApplicationStatus } from "@/lib/job-application-status";
 import { jobPostingJsonLd } from "@/lib/structured-data";
 import InArticleAd from "@/components/InArticleAd";
 
@@ -78,6 +79,8 @@ export default async function JobDetailPage({ params }: Props) {
   const lastDate = displayDate(job.lastDateApplyOnline) || displayDate(job.applicationDeadline);
   const deadline = parseDate(job.lastDateApplyOnline) ?? parseDate(job.applicationDeadline);
   const expired = isPastDeadline(deadline);
+  const applicationStatus = jobApplicationStatus(job);
+  const upcoming = applicationStatus === "upcoming";
   // For a closed job: the next stages of the same exam (result first, then answer key, then admit card).
   // Only posts tagged with the same exam key: a match by title words could point at another year's exam.
   const nextStages: RelatedLink[] = expired
@@ -128,8 +131,12 @@ export default async function JobDetailPage({ params }: Props) {
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
             {expired ? (
               <span className="rounded bg-red-600 px-2 py-0.5 font-bold uppercase tracking-wide text-white">Expired · Application closed</span>
+            ) : upcoming ? (
+              <span className="rounded bg-amber-700 px-2 py-0.5 font-bold uppercase tracking-wide text-white">Applications open {displayDate(job.applicationBeginDate)}</span>
+            ) : applicationStatus === "open" ? (
+              <span className="rounded bg-green-600 px-2 py-0.5 font-bold uppercase tracking-wide text-white">Applications open</span>
             ) : (
-              <span className="rounded bg-green-600 px-2 py-0.5 font-bold uppercase tracking-wide text-white">Apply online open</span>
+              <span className="rounded bg-slate-600 px-2 py-0.5 font-bold uppercase tracking-wide text-white">Check official application dates</span>
             )}
             {verifiedOn && (
               <span className="rounded border border-green-600 px-2 py-0.5 text-green-800">
@@ -194,6 +201,7 @@ export default async function JobDetailPage({ params }: Props) {
               </section>
             )}
 
+            {(!isBlank(job.minimumAge) || !isBlank(job.maximumAge) || !isBlank(job.gender) || !isBlank(job.qualification) || requirements.length > 0) && (
             <section className="border border-blue-700 p-4">
               <h2 className="font-bold text-red-900 mb-2">Age Limit &amp; Eligibility</h2>
               <ul className="space-y-1 text-sm">
@@ -210,6 +218,7 @@ export default async function JobDetailPage({ params }: Props) {
                 </ul>
               )}
             </section>
+            )}
 
             <section className="border border-blue-700 p-4">
               <h2 className="font-bold text-red-900 mb-2">Vacancy &amp; Salary</h2>
@@ -268,7 +277,7 @@ export default async function JobDetailPage({ params }: Props) {
             <h2 className="text-lg font-bold text-red-800 mb-2">How to Apply for {clip(job.title, 80)}</h2>
             <ol className="list-decimal pl-6 space-y-1 text-gray-800">
               <li>Read the official notification and check that you meet the eligibility and age limit.</li>
-              <li>Open the &quot;Apply Online&quot; link below and register with your mobile number and email.</li>
+              <li>{upcoming ? "Once applications open, use the official link to register." : "Use the official application link to register when applications are open."}</li>
               <li>Fill in the application form and upload your photo, signature and documents.</li>
               <li>Pay the application fee (if applicable) and submit the form{lastDate ? ` before ${lastDate}` : ""}.</li>
               <li>Download and keep a printout of the submitted form for future reference.</li>
@@ -291,7 +300,7 @@ export default async function JobDetailPage({ params }: Props) {
                 <div className={linkRow}>
                   <span className="font-semibold text-fuchsia-700">Apply Online</span>
                   <a href={job.applyJob} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 font-semibold hover:underline">
-                    {expired ? "Application closed" : `Apply for ${clip(job.title, 40)}`}
+                    {expired ? "Application closed" : upcoming ? "Check application opening date" : applicationStatus === "open" ? "Apply online" : "Check application details"}
                   </a>
                 </div>
               )}

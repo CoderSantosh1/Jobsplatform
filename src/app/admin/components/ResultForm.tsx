@@ -3,7 +3,7 @@
 import SeoFields, { type SeoFieldValues } from './SeoFields';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { off } from 'process';
+import { dateInputValue } from '@/lib/admin-dates';
 
 interface ResultFormData extends SeoFieldValues {
   title: string;
@@ -44,7 +44,7 @@ export default function ResultForm({ initialData, onSubmit, onCancel }: ResultFo
 
   useEffect(() => {
     if (initialData) {
-      setFormData(initialData);
+      setFormData({ ...initialData, resultDate: dateInputValue(initialData.resultDate) });
     }
   }, [initialData]);
 
@@ -71,7 +71,7 @@ export default function ResultForm({ initialData, onSubmit, onCancel }: ResultFo
   };
 
   return (
-    <div className="h-screen overflow-auto p-4 bg-gray-100">
+    <div className="max-h-[calc(100dvh-2rem)] overflow-auto p-4 bg-gray-100">
       <div className="bg-white rounded-lg shadow-lg p-6 max-w-2xl mx-auto border border-orange-100">
         {/* <div className="mb-6 rounded-lg border border-orange-200 bg-orange-50 p-4"> */}
           <h2 className="text-2xl font-semibold mb-4">{initialData ? 'Edit Result' : 'Post New Result'}</h2>
@@ -108,6 +108,7 @@ export default function ResultForm({ initialData, onSubmit, onCancel }: ResultFo
               <option value="government">Government</option>
               <option value="private">Private</option>
               <option value="education">Education</option>
+              <option value="banking">Banking</option>
               <option value="other">Other</option>
             </select>
           </div>
@@ -159,10 +160,10 @@ export default function ResultForm({ initialData, onSubmit, onCancel }: ResultFo
               value={formData.downloadLink3}
               onChange={(e) => setFormData({ ...formData, downloadLink3: e.target.value })}
               className="w-full p-2 border rounded-md"
-              placeholder="https://example.com/result-3 or Comming Soon-21/03/2026"
+              placeholder="https://example.com/result-3 or Coming Soon-21/03/2026"
             />
             <p className="mt-2 text-xs text-gray-500">
-              Example: official URL, alternate link, Coming Soon, or Comming Soon-21/03/2026.
+              Example: official URL, alternate link, Coming Soon, or Coming Soon-21/03/2026.
             </p>
           </div>
           </div>

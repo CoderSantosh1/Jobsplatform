@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ContentListControls, useContentList } from './ContentListControls';
+import { adminDateLabel } from '@/lib/admin-dates';
 import { Button } from '@/components/ui/button';
 import SendPushButton from './SendPushButton';
 import AdmitCardForm from './AdmitCardForm';
-import AdmitCard from '@/lib/models/AdmitCard';
 import { adminFetch } from '@/lib/admin-fetch';
 
 interface AdmitCard {
@@ -19,7 +20,6 @@ interface AdmitCard {
   applicationDeadline: string;
   createdAt: string;
   description: string;
-  ApplicationDate: string;
   downloadAdmitcardLink: string;
 }
 
@@ -100,6 +100,8 @@ export default function AdmitCardList() {
     }
   };
 
+  const list = useContentList(admitCards);
+
   if (loading) {
     return <div className="text-center">Loading...</div>;
   }
@@ -107,11 +109,12 @@ export default function AdmitCardList() {
   return (
     <div className="bg-white  rounded-lg shadow-lg p-6">
       <h2 className="text-2xl font-semibold mb-6">Posted Admit Cards</h2>
+      <ContentListControls list={list} />
       <div className="space-y-4">
-        {admitCards.length === 0 ? (
-          <p className="text-gray-500 dark:text-gray-400 text-center">No admit cards posted yet</p>
+        {list.rows.length === 0 ? (
+          <p className="text-gray-500 dark:text-gray-400 text-center">No matching posts found</p>
         ) : (
-          admitCards.map((admitCard) => (
+          list.rows.map((admitCard) => (
             <div
               key={admitCard._id}
               className="border rounded-lg p-4 hover:shadow-md transition-shadow"
@@ -120,16 +123,12 @@ export default function AdmitCardList() {
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 {admitCard.organization} • {admitCard.location}
               </p>
-              <div className="mt-2 flex items-center justify-between">
+              <div className="mt-2 flex flex-wrap items-center gap-3">
                 <span className="text-sm text-gray-500 dark:text-gray-400">
-                  Posted: {new Date(admitCard.createdAt).toLocaleDateString()}
+                  Posted: {adminDateLabel(admitCard.createdAt)}
                 </span>
                 <span className="text-sm text-gray-500 dark:text-gray-400">
-                  Deadline: {new Date(admitCard.applicationDeadline).toLocaleDateString()}
-                </span>
-                <span className="text-sm text-gray-500 dark:text-gray-400">
-                  Application Date: {new Date(admitCard.ApplicationDate).toLocaleDateString()}
-                
+                  Deadline: {adminDateLabel(admitCard.applicationDeadline)}
                 </span>
                 <span
                   className={`px-2 py-1 rounded-full text-xs ${admitCard.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}
@@ -161,7 +160,7 @@ export default function AdmitCardList() {
       </div>
 
       {editingCard && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black bg-opacity-50 overflow-y-auto flex items-start justify-center p-4">
           <div className="bg-white rounded-lg w-full max-w-2xl">
             <AdmitCardForm
               initialData={editingCard}

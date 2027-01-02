@@ -3,6 +3,8 @@
 'use client'
 
 import { useEffect, useState } from 'react';
+import { ContentListControls, useContentList } from './ContentListControls';
+import { adminDateLabel } from '@/lib/admin-dates';
 import { Button } from '@/components/ui/button';
 import SendPushButton from './SendPushButton';
 import ResultForm from './ResultForm';
@@ -149,6 +151,8 @@ export default function ResultList() {
     }
   };
 
+  const list = useContentList(results);
+
   if (loading) {
     return <div className="text-center">Loading...</div>;
   }
@@ -156,7 +160,8 @@ export default function ResultList() {
   if (error) {
     return (
       <div className="bg-white  rounded-lg shadow-lg p-6">
-        <h2 className="font-bold">Not Posted the results</h2>
+        <p role="alert">{error}</p>
+        <Button onClick={() => { setLoading(true); void fetchResults(); }}>Retry</Button>
       </div>
     );
   }
@@ -164,11 +169,12 @@ export default function ResultList() {
   return (
     <div className="bg-white  rounded-lg shadow-lg p-6">
       <h2 className="text-2xl font-semibold mb-6">Posted Results</h2>
+      <ContentListControls list={list} />
       <div className="space-y-4">
-        {results.length === 0 ? (
-          <p className="text-gray-500 dark:text-gray-400 text-center">No results posted yet</p>
+        {list.rows.length === 0 ? (
+          <p className="text-gray-500 dark:text-gray-400 text-center">No matching posts found</p>
         ) : (
-          results.map((result) => (
+          list.rows.map((result) => (
             <div
               key={result._id}
               className="border rounded-lg p-4 hover:shadow-md transition-shadow"
@@ -182,7 +188,7 @@ export default function ResultList() {
               </p>
               <div className="mt-2 flex items-center justify-between">
                 <span className="text-sm text-gray-500 dark:text-gray-400">
-                  Posted: {new Date(result.resultDate).toLocaleDateString()}
+                  Result date: {adminDateLabel(result.resultDate)}
                 </span>
                 <span
                   className={`px-2 py-1 rounded-full text-xs ${result.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}
@@ -215,7 +221,7 @@ export default function ResultList() {
       </div>
 
       {editingResult && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black bg-opacity-50 overflow-y-auto flex items-start justify-center p-4">
           <div className="bg-white rounded-lg w-full max-w-2xl">
             <ResultForm
               initialData={editingResult.data}

@@ -88,54 +88,23 @@ type PostLink = { href: string; title: string; expired?: boolean };
 
 /** Three side-by-side lists of the newest posts, with a "View all" link under each. */
 function PostTable({ columns }: { columns: { heading: string; href: string; more: string; items: PostLink[] }[] }) {
-  const rows = Math.min(HOME_POSTS, Math.max(...columns.map((c) => c.items.length)));
   return (
-    <div className="w-full overflow-x-auto hide-scrollbar">
-      <table className="w-full table-fixed border-collapse border border-orange-500 text-xs sm:text-sm md:text-base">
-        <thead>
-          <tr className="bg-red-600 text-[#FCFCD8] font-bold">
-            {columns.map((c) => (
-              <th key={c.heading} className="p-2 text-center break-words whitespace-normal w-1/3">
-                <h2>{c.heading}</h2>
-              </th>
+    <div className="grid grid-cols-3 border border-orange-500 divide-x divide-orange-500 text-xs sm:text-sm md:text-base">
+      {columns.map((c) => (
+        <section key={c.heading} className="min-w-0 flex flex-col">
+          <h2 className="bg-red-600 text-[#FCFCD8] font-bold p-2 text-center break-words">{c.heading}</h2>
+          <ul className="divide-y-2 divide-red-500">
+            {c.items.slice(0, HOME_POSTS).map((item) => (
+              <li key={item.href} className="p-2 break-words hover:bg-[#fdfefe]">
+                <Link href={item.href} className="text-[#014F59] hover:underline hover:text-blue-800">{item.title}</Link>
+                {item.expired && <span className="ml-1 inline-block rounded bg-red-600 px-1.5 text-[11px] font-bold uppercase text-white">Expired</span>}
+              </li>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: rows }).map((_, index) => (
-            <tr key={index} className="border-t-2 border-red-500 hover:bg-[#fdfefe]">
-              {columns.map((c) => {
-                const item = c.items[index];
-                return (
-                  <td key={c.heading} className="p-2 border-x text-left align-top break-words whitespace-pre-wrap">
-                    {item ? (
-                      <>
-                        <Link href={item.href} className="text-[#014F59] hover:underline hover:text-blue-800">
-                          {item.title}
-                        </Link>
-                        {item.expired && (
-                          <span className="ml-1 inline-block rounded bg-red-600 px-1.5 text-[11px] font-bold uppercase text-white">Expired</span>
-                        )}
-                      </>
-                    ) : (
-                      "-"
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-          <tr className="hover:bg-[#FFF8CC]">
-            {columns.map((c) => (
-              <td key={c.heading} className="p-2 border-x text-center align-top">
-                <Link href={c.href} className="text-blue-600 font-semibold hover:underline">
-                  {c.more}
-                </Link>
-              </td>
-            ))}
-          </tr>
-        </tbody>
-      </table>
+          </ul>
+          {c.items.length === 0 && <p className="p-2 text-gray-600">No updates yet</p>}
+          <Link href={c.href} className="mt-auto border-t border-orange-500 p-2 text-center text-blue-600 font-semibold hover:underline hover:bg-[#FFF8CC]">{c.more}</Link>
+        </section>
+      ))}
     </div>
   );
 }

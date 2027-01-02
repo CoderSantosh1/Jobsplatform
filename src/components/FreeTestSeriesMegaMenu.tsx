@@ -106,7 +106,7 @@ const FreeTestSeriesMegaMenu: React.FC = () => {
     >
       {/* Desktop trigger */}
       <Link
-        href="/quizzes"
+        href="/test-series"
         className="text-white hover:text-yellow-200 font-medium px-4  hidden md:inline"
       >
         Test Series
@@ -115,6 +115,8 @@ const FreeTestSeriesMegaMenu: React.FC = () => {
       <button
         className="md:hidden text-[#000000] hover:text-blue-800 font-[700] text-[16px] px-4 py-2 flex items-center gap-2"
         aria-label="Open Free Test Series menu"
+        aria-expanded={mobileSidebarOpen}
+        onClick={() => setMobileSidebarOpen((open) => !open)}
       >
         Test Series
         <svg width="20" height="20" fill="none" viewBox="0 0 20 20">
@@ -254,6 +256,7 @@ const FreeTestSeriesMegaMenu: React.FC = () => {
             </div>
             {/* Scrollable Categories */}
             <div className="flex-1 overflow-y-auto py-2">
+              <Link href="/test-series" className="block px-4 py-2 font-semibold text-blue-700" onClick={() => setMobileSidebarOpen(false)}>All test series</Link>
               {loading ? (
                 <div className="text-center text-gray-400 py-8">Loading...</div>
               ) : categories.length === 0 ? (

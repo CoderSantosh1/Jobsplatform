@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState, useRef, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import JobList from "../components/JobList";
@@ -188,6 +188,9 @@ function ContentManager() {
     status: "published",
   });
 
+  const submitting = useRef(new Set<string>());
+  const [resultListRefreshKey, setResultListRefreshKey] = useState(0);
+  const [admitCardListRefreshKey, setAdmitCardListRefreshKey] = useState(0);
   const [jobListRefreshKey, setJobListRefreshKey] = useState(0);
   const [answerKeyListRefreshKey, setAnswerKeyListRefreshKey] = useState(0);
   const [admissionListRefreshKey, setAdmissionListRefreshKey] = useState(0); // Added for admissions list
@@ -251,6 +254,8 @@ function ContentManager() {
 
   const handleAdmitCardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current.has("admit-cards")) return;
+    submitting.current.add("admit-cards");
     try {
       const response = await adminFetch("/api/admit-cards", {
         method: "POST",
@@ -261,6 +266,7 @@ function ContentManager() {
       });
 
       if (response.ok) {
+        setAdmitCardListRefreshKey((prev) => prev + 1);
         alert("Admit card posted successfully!");
         setAdmitCardFormData({
           title: "",
@@ -273,16 +279,20 @@ function ContentManager() {
           downloadAdmitcardLink: "",
         });
       } else {
-        alert("Failed to post admit card");
+        const error = await response.json().catch(() => ({}));
+        alert(error.error || "Failed to post admit card");
       }
     } catch (error) {
       console.error("Error posting admit card:", error);
       alert("Error posting admit card");
     }
+    finally { submitting.current.delete("admit-cards"); }
   };
 
   const handleResultSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current.has("results")) return;
+    submitting.current.add("results");
     try {
       const response = await adminFetch("/api/results", {
         method: "POST",
@@ -293,6 +303,7 @@ function ContentManager() {
       });
 
       if (response.ok) {
+        setResultListRefreshKey((prev) => prev + 1);
         alert("Results posted successfully!");
         setResultsFormData({
           title: "",
@@ -304,17 +315,19 @@ function ContentManager() {
           downloadLink3: "",
           youtubeLink: "",
           description: "",
-          status: "draft",
+          status: "published",
           officalwebsites: "",
           downloadnotificationresultlis: "",
         });
       } else {
-        alert("Failed to post results");
+        const error = await response.json().catch(() => ({}));
+        alert(error.error || "Failed to post results");
       }
     } catch (error) {
       console.error("Error posting results:", error);
       alert("Error posting results");
     }
+    finally { submitting.current.delete("results"); }
   };
 
   const handleAnswerKeyFormSuccess = () => {
@@ -363,6 +376,7 @@ function ContentManager() {
       });
 
       if (response.ok) {
+        setAdmissionListRefreshKey((prev) => prev + 1);
         alert("Admission posted successfully!");
         setAdmissionFormData({
           title: "",
@@ -395,7 +409,6 @@ function ContentManager() {
           {/* The duplicated form content from approximately line 411 to 574 is replaced by the following: */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-4">
             <div>
-              <h2 className="text-2xl font-semibold mb-6">Post New Job</h2>
               <JobForm
                 onSubmit={handleCreateJobSubmit} // Assumes handleCreateJobSubmit is defined in AdminPage
                 onCancel={() => {
@@ -507,6 +520,7 @@ function ContentManager() {
                     <option value="government">Government</option>
                     <option value="private">Private</option>
                     <option value="education">Education</option>
+                    <option value="banking">Banking</option>
                     <option value="other">Other</option>
                   </select>
                 </div>
@@ -567,10 +581,10 @@ function ContentManager() {
                       })
                     }
                     className="w-full p-2 border rounded-md"
-                    placeholder="https://example.com/result-3 or Comming Soon-21/03/2026"
+                    placeholder="https://example.com/result-3 or Coming Soon-21/03/2026"
                   />
                   <p className="mt-2 text-xs text-gray-500">
-                    Example: official URL, alternate link, Coming Soon, or Comming Soon-21/03/2026.
+                    Example: official URL, alternate link, Coming Soon, or Coming Soon-21/03/2026.
                   </p>
                 </div>
                 </div>
@@ -635,7 +649,7 @@ function ContentManager() {
                 </Button>
               </form>
             </div>
-            <ResultList />
+            <ResultList key={resultListRefreshKey} />
           </div>
         </>
       )}
@@ -774,6 +788,7 @@ function ContentManager() {
                     <option value="government">Government</option>
                     <option value="private">Private</option>
                     <option value="education">Education</option>
+                    <option value="banking">Banking</option>
                     <option value="other">Other</option>
                   </select>
                 </div>
@@ -807,7 +822,7 @@ function ContentManager() {
                 </Button>
               </form>
             </div>
-            <AdmitCard />
+            <AdmitCard key={admitCardListRefreshKey} />
           </div>
         </>
       )}
@@ -829,13 +844,12 @@ function ContentManager() {
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className="bg-white rounded-lg shadow-lg p-6">
-              <h2 className="text-2xl font-semibold mb-6">
-                Post New Admission
-              </h2>
 
               <AdmissionForm
                 onSubmit={handleAdmissionSubmit}
                 initialData={admissionFormData}
+                formTitle="Post New Admission"
+                submitButtonText="Post Admission"
                 onCancel={() => {
                   setAdmissionFormData({
                     title: "",

@@ -157,7 +157,7 @@ export default function JobForm({ initialData, onSubmit, onCancel }: JobFormProp
   };
 
   return (
-    <div className="h-screen overflow-y-auto p-4 bg-gray-50">
+    <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 bg-gray-50">
       <form onSubmit={handleSubmit} className="space-y-4 bg-white rounded-lg shadow p-6 max-w-xl mx-auto">
         <h2 className="text-xl font-semibold mb-4">{initialData ? 'Edit Job' : 'Post New Job'}</h2>
 
@@ -185,7 +185,7 @@ export default function JobForm({ initialData, onSubmit, onCancel }: JobFormProp
           {errors.organization && <p className="text-red-500 text-sm mt-1">{errors.organization}</p>}
         </div>
         <div>
-          <label htmlFor="applyJob" className="block text-sm font-medium text-gray-700">Apply jobs link</label>
+          <label htmlFor="applyJob" className="block text-sm font-medium text-gray-700">Apply online link</label>
           <Input
             id="applyJob"
             name="applyJob"

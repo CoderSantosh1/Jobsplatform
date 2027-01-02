@@ -113,6 +113,7 @@ export default function QuizList() {
   const filters = useMemo(() => (search === null ? EMPTY : filtersFromSearch(search)), [search]);
   const query = toQuery(filters);
 
+  const [loadError, setLoadError] = useState<{ query: string; reloadKey: number } | null>(null);
   const [result, setResult] = useState<PageResult | null>(null);
   const [facets, setFacets] = useState<QuizFacet[] | null>(null);
   // undefined = follow the selected category; null = all collapsed; a name = that category open.
@@ -149,19 +150,29 @@ export default function QuizList() {
   useEffect(() => {
     if (!ready) return;
     const controller = new AbortController();
+    let active = true;
+    const timer = setTimeout(() => {
+      if (!active) return;
+      setLoadError({ query: toQuery(filters), reloadKey });
+      setResult({ query: toQuery(filters), reloadKey, rows: [], total: 0, pages: 1 });
+      controller.abort();
+    }, 30000);
     fetchPage(filters, controller.signal)
       .then((page) => {
+        if (!active || controller.signal.aborted) return;
+        setLoadError(null);
         // The server clamps an out-of-range page; follow it.
         if (page.page !== filters.page) setUrlFilters({ ...filters, page: page.page });
         else setResult({ ...page, query: toQuery(filters), reloadKey });
       })
       .catch((error) => {
-        if ((error as Error).name === "AbortError") return;
+        if (!active || controller.signal.aborted || (error as Error).name === "AbortError") return;
+        setLoadError({ query: toQuery(filters), reloadKey });
         console.error("Error fetching quizzes:", error);
         toast.error("Failed to fetch quizzes");
         setResult({ query: toQuery(filters), reloadKey, rows: [], total: 0, pages: 1 });
-      });
-    return () => controller.abort();
+      }).finally(() => clearTimeout(timer));
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
   }, [ready, filters, reloadKey]);
 
   /** Change filters (back to page 1 unless a page is given). */
@@ -382,7 +393,12 @@ export default function QuizList() {
             </div>
           )}
 
-          {loading && !quizzes.length ? (
+          {loadError?.query === query && loadError.reloadKey === reloadKey ? (
+            <div role="alert" className="rounded border border-red-300 bg-red-50 p-4 text-red-900">
+              Could not load quizzes. Check your connection and try again.
+              <Button className="ml-2" variant="outline" onClick={() => setReloadKey((key) => key + 1)}>Retry</Button>
+            </div>
+          ) : loading && !quizzes.length ? (
             <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="h-48 animate-pulse rounded-xl bg-slate-100" />

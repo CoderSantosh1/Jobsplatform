@@ -33,8 +33,8 @@ const ResultSchema = new mongoose.Schema({
     type: String,
     required: [true, "Please provide a result category"],
     enum: {
-      values: ["government", "private", "education", "other"],
-      message: "Category must be one of: government, private, education, other",
+      values: ["government", "private", "education", "banking", "other"],
+      message: "Category must be one of: government, private, education, banking, other",
     },
   },
   downloadLink: {

@@ -1,3 +1,4 @@
+import { exactTitlePattern } from "@/lib/duplicate-post";
 import { NextResponse } from "next/server";
 import { notifyPostChanged } from "@/lib/indexnow";
 import { connectToDatabase } from "@/lib/db";
@@ -39,6 +40,11 @@ export async function POST(request: Request) {
         .filter(Boolean);
     }
 
+    const titlePattern = exactTitlePattern(body.title);
+    if (titlePattern && await Result.exists({ title: titlePattern })) {
+      return NextResponse.json({ success: false, error: "A post with this title already exists. Edit the existing post instead." }, { status: 409 });
+    }
+
     const newResult = await Result.create({
       title: body.title,
       description: body.description,
@@ -73,6 +79,9 @@ export async function POST(request: Request) {
       officalwebsites: (newResult as any).officalwebsites || [],
       downloadnotificationresultlis: (newResult as any).downloadnotificationresultlis || [],
       status: (newResult as any).status,
+      seoTitle: (newResult as any).seoTitle,
+      metaDescription: (newResult as any).metaDescription,
+      examKey: (newResult as any).examKey,
       createdAt: (newResult as any).createdAt,
       updatedAt: (newResult as any).updatedAt,
       __v: (newResult as any).__v,
@@ -115,6 +124,9 @@ export async function GET() {
       officalwebsites: result.officalwebsites || [],
       downloadnotificationresultlis: result.downloadnotificationresultlis || [],
       status: result.status,
+      seoTitle: result.seoTitle,
+      metaDescription: result.metaDescription,
+      examKey: result.examKey,
       createdAt: result.createdAt,
       updatedAt: result.updatedAt,
       __v: result.__v,

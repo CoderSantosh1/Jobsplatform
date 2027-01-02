@@ -102,8 +102,8 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
       );
     }
 
+    const previous = await AdmitCard.findById(admitCardId).select("_id title").lean();
     const updatedAdmitCard = await AdmitCard.findByIdAndUpdate(admitCardId, body, { returnDocument: 'after' });
-    notifyPostChanged("admit-cards", updatedAdmitCard); // IndexNow (Bing); runs after the response, never fails the save
 
     if (!updatedAdmitCard) {
       return NextResponse.json(
@@ -111,6 +111,9 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
         { status: 404 }
       );
     }
+
+    if (previous && String((previous as { title?: string }).title) !== String(updatedAdmitCard.title)) refreshPostPages("admit-cards", previous);
+    notifyPostChanged("admit-cards", updatedAdmitCard);
 
     return NextResponse.json(
       { success: true, data: updatedAdmitCard },
