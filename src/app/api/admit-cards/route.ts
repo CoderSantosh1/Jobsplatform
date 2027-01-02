@@ -1,3 +1,4 @@
+import { exactTitlePattern } from "@/lib/duplicate-post";
 import { NextResponse } from 'next/server';
 import { notifyPostChanged } from "@/lib/indexnow";
 import { connectToDatabase } from '@/lib/db';
@@ -25,12 +26,16 @@ export async function POST(request: Request) {
     const body = await request.json();
     await connectToDatabase();
 
+    const titlePattern = exactTitlePattern(body.title);
+    if (titlePattern && await AdmitCard.exists({ title: titlePattern })) {
+      return NextResponse.json({ success: false, error: "A post with this title already exists. Edit the existing post instead." }, { status: 409 });
+    }
+
     const newAdmitCard = new AdmitCard({
       ...body,
       status: 'published',
       createdAt: new Date(),
     });
-    console.log(body.downloadAdmitcardLink)
     await newAdmitCard.save();
     notifyPostChanged("admit-cards", newAdmitCard); // IndexNow (Bing); runs after the response, never fails the save
 

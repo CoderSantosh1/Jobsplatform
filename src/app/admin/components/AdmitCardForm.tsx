@@ -1,6 +1,7 @@
 'use client';
 
 import SeoFields, { type SeoFieldValues } from './SeoFields';
+import { dateInputValue } from '@/lib/admin-dates';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +14,6 @@ interface AdmitCardFormData extends SeoFieldValues {
   status: string;
   applicationDeadline: string;
   description: string;
-  ApplicationDate: string;
   downloadAdmitcardLink: string;
 }
 
@@ -30,9 +30,8 @@ export default function AdmitCardForm({ initialData, onSubmit, onCancel }: Admit
     downloadAdmitcardLink: initialData?.downloadAdmitcardLink || '',
     location: initialData?.location || '',
     status: initialData?.status || 'draft',
-    applicationDeadline: initialData?.applicationDeadline || '',
+    applicationDeadline: dateInputValue(initialData?.applicationDeadline),
     description: initialData?.description || '',
-    ApplicationDate: initialData?.ApplicationDate || '',
     seoTitle: initialData?.seoTitle || '',
     metaDescription: initialData?.metaDescription || '',
     examKey: initialData?.examKey || '',
@@ -67,7 +66,7 @@ export default function AdmitCardForm({ initialData, onSubmit, onCancel }: Admit
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-gray-50 p-4">
+    <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-gray-50 p-4">
       <form onSubmit={handleSubmit} className="space-y-4 bg-white p-6 rounded-lg shadow max-w-xl mx-auto">
         <h2 className="text-xl font-semibold mb-4">
           {initialData ? 'Edit Admit Card' : 'Create Admit Card'}
@@ -117,18 +116,6 @@ export default function AdmitCardForm({ initialData, onSubmit, onCancel }: Admit
             rows={4}
             className="w-full p-2 border rounded-md"
           ></textarea>
-        </div>
-        <div>
-          <label htmlFor="ApplicationDate" className="block text-sm font-medium text-gray-700">Application Date</label>
-          <Input
-            id="ApplicationDate"
-            name="ApplicationDate"
-            type="date"
-            value={formData.ApplicationDate}
-            onChange={handleChange}
-            className={errors.ApplicationDate? 'border-red-500' : ''}
-          />
-          {errors.ApplicationDate && <p className="text-red-500 text-sm mt-1">{errors.ApplicationDate}</p>}
         </div>
         <div>
           <label htmlFor="location" className="block text-sm font-medium text-gray-700">Location</label>

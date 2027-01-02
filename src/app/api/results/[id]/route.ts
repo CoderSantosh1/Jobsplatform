@@ -52,6 +52,9 @@ export async function GET(
       officalwebsites: (result as any).officalwebsites || [],
       downloadnotificationresultlis: (result as any).downloadnotificationresultlis || [],
       status: (result as any).status,
+      seoTitle: (result as any).seoTitle,
+      metaDescription: (result as any).metaDescription,
+      examKey: (result as any).examKey,
       createdAt: (result as any).createdAt,
       updatedAt: (result as any).updatedAt,
       __v: (result as any).__v,
@@ -180,10 +183,10 @@ export async function PUT(
     // Update timestamp
     body.updatedAt = new Date();
 
+    const previous = await Result.findById(resultId).select("_id title").lean();
     const updatedResult = await Result.findByIdAndUpdate(resultId, body, {
       returnDocument: 'after',
     });
-    notifyPostChanged("results", updatedResult); // IndexNow (Bing); runs after the response, never fails the save
 
     if (!updatedResult) {
       return NextResponse.json(
@@ -191,6 +194,9 @@ export async function PUT(
         { status: 404 }
       );
     }
+
+    if (previous && String((previous as { title?: string }).title) !== String(updatedResult.title)) refreshPostPages("results", previous);
+    notifyPostChanged("results", updatedResult);
 
     // Ensure all fields are included in the response
     const processedResult = {
@@ -207,6 +213,9 @@ export async function PUT(
       officalwebsites: (updatedResult as any).officalwebsites || [],
       downloadnotificationresultlis: (updatedResult as any).downloadnotificationresultlis || [],
       status: (updatedResult as any).status,
+      seoTitle: (updatedResult as any).seoTitle,
+      metaDescription: (updatedResult as any).metaDescription,
+      examKey: (updatedResult as any).examKey,
       createdAt: (updatedResult as any).createdAt,
       updatedAt: (updatedResult as any).updatedAt,
       __v: (updatedResult as any).__v,

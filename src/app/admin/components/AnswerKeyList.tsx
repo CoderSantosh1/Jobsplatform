@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ContentListControls, useContentList } from './ContentListControls';
+import { adminDateLabel } from '@/lib/admin-dates';
 import { Button } from '@/components/ui/button';
 import SendPushButton from './SendPushButton';
 import Link from '@/components/AppLink';
@@ -106,6 +108,8 @@ export default function AnswerKeyList() {
     }
   };
 
+  const list = useContentList(answerKeys);
+
   if (loading) {
     return <div className="text-center">Loading answer keys...</div>;
   }
@@ -116,11 +120,12 @@ export default function AnswerKeyList() {
         <h2 className="text-2xl font-semibold">Posted Answer Keys</h2>
         <Button onClick={fetchAnswerKeys} variant="outline" size="sm">Refresh List</Button>
       </div>
+      <ContentListControls list={list} />
       <div className="space-y-4">
-        {answerKeys.length === 0 ? (
-          <p className="text-gray-500 dark:text-gray-400 text-center">No answer keys posted yet</p>
+        {list.rows.length === 0 ? (
+          <p className="text-gray-500 dark:text-gray-400 text-center">No matching posts found</p>
         ) : (
-          answerKeys.map((answerKey) => (
+          list.rows.map((answerKey) => (
             <Link href={`/admin/answer-keys/${answerKey._id}`} key={answerKey._id} className="block border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer">
               <h3 className="text-lg font-semibold text-blue-600 hover:text-blue-800">{answerKey.title}</h3>
               <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -134,7 +139,7 @@ export default function AnswerKeyList() {
               )}
               <div className="mt-2 flex items-center justify-between">
                 <span className="text-xs text-gray-500 dark:text-gray-400">
-                  Posted: {answerKey.postedDate ? new Date(answerKey.postedDate).toLocaleDateString() : '-'}
+                  Posted: {answerKey.postedDate ? adminDateLabel(answerKey.postedDate) : '-'}
                 </span>
                 <span
                   className={`px-2 py-1 rounded-full text-xs ${answerKey.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}
@@ -162,7 +167,7 @@ export default function AnswerKeyList() {
       </div>
 
       {editingAnswerKey && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 z-50 bg-black bg-opacity-50 overflow-y-auto flex items-start justify-center p-4 z-50">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl">
             <AnswerKeyForm
               initialData={editingAnswerKey}

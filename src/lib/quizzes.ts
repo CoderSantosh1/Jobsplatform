@@ -1,3 +1,4 @@
+import { sortMockTests } from "@/lib/mock-test-order";
 import { cache } from "react";
 import { firstQuestions, listCategories, listQuizzes, quizGroups, quizQuestions, type QuizFilter } from "@/lib/sql/quiz-store";
 import { slugify } from "@/lib/slug";
@@ -42,7 +43,7 @@ export async function findQuizzes(match: QuizFilter, limit?: number): Promise<Qu
 }
 
 /** One exam's quizzes (category + subcategory names), cached per request so metadata and page share one query. */
-export const findSeriesQuizzes = cache((category: string, subcategory: string) => findQuizzes({ category, subcategory }));
+export const findSeriesQuizzes = cache(async (category: string, subcategory: string) => sortMockTests(await findQuizzes({ category, subcategory })));
 
 /** Every category and subcategory that has quizzes, with counts and URL slugs. */
 export const getCategoryGroups = cache(async (): Promise<CategoryGroup[]> => {

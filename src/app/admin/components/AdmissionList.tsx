@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ContentListControls, useContentList } from './ContentListControls';
+import { adminDateLabel } from '@/lib/admin-dates';
 import { Button } from '@/components/ui/button';
 import SendPushButton from './SendPushButton';
 import AdmissionForm from './AdmissionForm'; // Assuming AdmissionForm exists and is correctly typed
@@ -122,6 +124,8 @@ export default function AdmissionList() {
     }
   };
 
+  const list = useContentList(admissions);
+
   if (loading) {
     return <div className="text-center p-4">Loading admissions...</div>;
   }
@@ -132,11 +136,12 @@ export default function AdmissionList() {
         <h2 className="text-2xl font-semibold">Posted Admissions</h2>
         <Button onClick={() => setRefreshKey(prev => prev + 1)}>Refresh List</Button>
       </div>
+      <ContentListControls list={list} />
       <div className="space-y-4">
-        {admissions.length === 0 ? (
-          <p className="text-gray-500 dark:text-gray-400 text-center">No admissions posted yet.</p>
+        {list.rows.length === 0 ? (
+          <p className="text-gray-500 dark:text-gray-400 text-center">No matching posts found</p>
         ) : (
-          admissions.map((admission) => (
+          list.rows.map((admission) => (
             <div
               key={admission._id}
               className="border rounded-lg p-4 hover:shadow-md transition-shadow"
@@ -146,7 +151,7 @@ export default function AdmissionList() {
                 {admission.organization} - {admission.category}
               </p>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Application Deadline: {new Date(admission.applicationDeadline).toLocaleDateString()}
+                Application Deadline: {adminDateLabel(admission.applicationDeadline)}
               </p>
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 Status: <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${admission.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>{admission.status}</span>
